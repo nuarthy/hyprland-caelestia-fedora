@@ -101,6 +101,7 @@
         }
     },
     "services": {
+        "maxVolume": 1.5,
         "weatherLocation": "Kedungkandang",
         "weatherUnits": "Celsius",
         "sensorUnits": "Celsius"

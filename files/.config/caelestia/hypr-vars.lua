@@ -14,6 +14,9 @@ return {
     cursorTheme  = "VivianBLZ",
     cursorSize   = 24,
 
+    -- Audio: allow raising output volume up to 150% (matches Caelestia maxVolume)
+    volumeMax = 150,
+
     -- Touchpad (niri: tap, dwt, natural-scroll, accel-speed 0.0, default scroll factor)
     touchpadDisableTyping = true,
     touchpadScrollFactor  = 1.0,
