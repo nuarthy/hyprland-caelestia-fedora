@@ -1,0 +1,9 @@
+[Unit]
+Description=Sync app light/dark theme when the Caelestia scheme changes
+
+[Path]
+PathChanged=%h/.local/state/caelestia/scheme.json
+Unit=caelestia-app-theme-sync.service
+
+[Install]
+WantedBy=default.target

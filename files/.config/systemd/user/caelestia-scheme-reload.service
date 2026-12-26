@@ -1,0 +1,6 @@
+[Unit]
+Description=Reload Hyprland config after Caelestia scheme change
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/hyprctl reload

@@ -1,0 +1,9 @@
+[Unit]
+Description=Reload Hyprland when the Caelestia scheme changes
+
+[Path]
+PathChanged=%h/.config/hypr/scheme/current.lua
+Unit=caelestia-scheme-reload.service
+
+[Install]
+WantedBy=default.target

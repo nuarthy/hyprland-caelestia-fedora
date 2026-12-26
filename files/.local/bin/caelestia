@@ -1,0 +1,7 @@
+#!/bin/sh
+# Wrapper: run the Caelestia shell with qtengine only for icon-theme lookup,
+# without forcing qtengine on the rest of the session's Qt applications.
+if [ "$1" = "shell" ]; then
+    QT_QPA_PLATFORMTHEME=qtengine exec /usr/bin/caelestia "$@"
+fi
+exec /usr/bin/caelestia "$@"

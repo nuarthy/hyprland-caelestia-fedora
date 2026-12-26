@@ -1,0 +1,6 @@
+[Unit]
+Description=Sync GTK/browser settings with the Caelestia scheme mode
+
+[Service]
+Type=oneshot
+ExecStart=%h/Scripts/caelestia-sync-app-theme.sh

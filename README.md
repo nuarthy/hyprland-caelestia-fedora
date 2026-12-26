@@ -1,0 +1,121 @@
+# Hyprland + Caelestia on Fedora
+
+A Fedora setup for **Hyprland 0.57.x (Lua config)** with the **Caelestia** shell/CLI,
+the **Luciole** file chooser, custom keybinds/scripts, and the **Hyprspace**
+workspace overview plugin built against the installed Hyprland headers.
+
+## Requirements
+
+- Fedora 45 Workstation (dnf-based, not Silverblue)
+- Internet access and a user with `sudo`
+- Run as your normal user — the installer only calls `sudo` for `dnf`
+- If you are already inside a graphical session, that is fine; the installer
+  backs up your existing configs under `~/.config-backups/` first.
+
+## Install
+
+```bash
+git clone https://github.com/nuarthy/hyprland-caelestia-fedora.git
+cd hyprland-caelestia-fedora
+./install.sh
+```
+
+Then log out and choose **Hyprland (uwsm-managed)** at GDM.
+
+The installer:
+
+1. Enables the COPR repositories:
+   - `pm4rcin/Hyprland` — Hyprland 0.57.x + `hyprland-devel`
+   - `celestelove/caelestia` — Caelestia shell/CLI, QtEngine
+   - `lemmy/favorites` — `luciole-git`
+2. Installs Hyprland + Caelestia + Luciole and the build dependencies.
+3. Backs up existing configs and installs the files from `files/`:
+   - `~/.config/hypr` (Caelestia Hyprland config, Lua)
+   - `~/.config/caelestia` (user vars/keybinds/gestures/shell settings/logo)
+   - `~/.config/quickshell/caelestia` (patched Caelestia shell overlay)
+   - `~/.config/qtengine`, `~/.config/xdg-desktop-portal/hyprland-portals.conf`
+   - user systemd units for scheme reload and app theme sync
+   - `~/.local/bin/caelestia` wrapper and `~/Scripts/*.sh`
+4. Initialises the dynamic Caelestia colour scheme.
+5. Builds **Hyprspace** from upstream `KZDKM/Hyprspace` against your installed
+   Hyprland headers and installs it to `~/.local/share/hyprspace/Hyprspace.so`.
+6. Restarts `xdg-desktop-portal` and reloads a running Hyprland session.
+
+## What's customized
+
+- **Keymap:** `Alt`-based vim-style focus/move (`Alt+H/J/K/L`), workspace digits
+  (`Alt+1..0`), monitor focus/move, width presets, groups, screenshots, media keys.
+- **Workspaces:** `Alt+Ctrl+H/L` cycle only existing workspaces and stop at the
+  first/last one (never create empty workspaces); `Alt+Shift+Ctrl+H/L` move the
+  active window and create the next workspace on demand. The Caelestia bar
+  workspace scroll is patched to behave the same way.
+- **Overview:** `Alt+G` toggles **Hyprspace**.
+- **Launcher/shell:** `Super+Space` Caelestia launcher, `Super+Comma` Nexus,
+  `Super+X` session, `Super+L` lock, `Super+Shift+C` theme toggle,
+  `Super+Alt+Ctrl+W` wallpaper picker.
+- **Apps:** `Super+T` ghostty, `Super+C` zed, `Super+E` luciole,
+  `Super+B` helium GPU wrapper, `Super+V` sunbird, `Super+Shift+X` OCR snap.
+- **Portal file picker:** Luciole via
+  `~/.config/xdg-desktop-portal/hyprland-portals.conf`.
+- **Touchscreen gestures:** `~/.config/caelestia/hypr-gestures.sh` (uses `lisgd`;
+  auto-detects the focused output and touchscreen device).
+- **Caelestia shell patches:** no shadow around drawer windows, icon-button fill
+  override, and the existing-workspaces-only bar scroll.
+
+## Adjust after installing
+
+- **Monitor layout:** `~/.config/caelestia/hypr-user.lua` intentionally leaves
+  out a hard-coded monitor mode so any display gets Hyprland's preferred mode.
+  Uncomment/edit the `hl.monitor({...})` example there to match your display.
+- **Weather location:** edit `services.weatherLocation` in
+  `~/.config/caelestia/shell.json`.
+- **Cursor theme:** `hypr-vars.lua` uses `VivianBLZ`; change `cursorTheme` if you
+  do not have it.
+- **Hyprspace after a Hyprland update:** rebuild it with:
+
+  ```bash
+  ./hyprspace/build.sh
+  ```
+
+  Then `hyprctl reload` (or log out/in) to load the rebuilt plugin.
+
+## Optional extras
+
+The keybindings reference a few personal tools that are **not** installed by
+`install.sh`. Install them separately or edit `hypr-user.lua` if you do not want
+those shortcuts:
+
+- `ghostty`, `zed`, `firefox`, `vicinae`, `fcitx5`, `gamescope`
+- `~/.local/share/sunbird/sunbird` (`Super+V`)
+- `warpmod`/`warpd` (`Super+M`, `Super+Shift+M`)
+- `tesseract` + `tesseract-langpack-*` for OCR (`Super+Shift+X`)
+- `helium` from the `v8v88v8v88/helium` COPR for `SUPER+B`
+- `lisgd` in `PATH` or `~/.local/bin/lisgd` for touchscreen gestures
+- A `Colloid` icon theme in `~/.local/share/icons` for QtEngine
+
+## Repository layout
+
+```text
+install.sh                 # full Fedora installer
+hyprspace/build.sh         # builds Hyprspace.so from pinned upstream commit
+files/                     # files copied into $HOME
+  .config/                 # hypr, caelestia, quickshell overrides, qtengine,
+                           # portal config, systemd user units
+  .local/bin/caelestia     # wrapper: qtengine only for `caelestia shell`
+  Scripts/                 # caelestia helpers, screenshot/theme/wallpaper scripts
+legacy/
+  install-caelestia-hyprland.sh  # original minimal installer (kept for reference)
+```
+
+## Credits / licenses
+
+- [caelestia-dots/caelestia](https://github.com/caelestia-dots/caelestia) and
+  [Caelestia](https://github.com/caelestia-dots) packages — Hyprland dotfiles and
+  shell; the bundled shell LICENSE is GPL-3.0 (see `LICENSE`).
+- [KZDKM/Hyprspace](https://github.com/KZDKM/Hyprspace) — GPL-2.0 Hyprspace
+  workspace overview plugin; this repo only contains a build script and builds
+  it from upstream source.
+- Fedora packaging: `pm4rcin/Hyprland`, `celestelove/caelestia`,
+  `lemmy/favorites` COPRs and `noctalia-dev/luciole`.
+
+This repository is distributed under **GPL-3.0** (see `LICENSE`).
