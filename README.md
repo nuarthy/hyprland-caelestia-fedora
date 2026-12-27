@@ -70,7 +70,7 @@ The installer:
 - **Touchscreen gestures:** `~/.config/caelestia/hypr-gestures.sh` (uses `lisgd`;
   auto-detects the focused output and touchscreen device).
 - **Caelestia shell patches:** no shadow around drawer windows, icon-button fill
-  override, and the existing-workspaces-only bar scroll.
+  override, and the one-empty-workspace-ahead bar scroll behavior.
 
 ## Adjust after installing
 
