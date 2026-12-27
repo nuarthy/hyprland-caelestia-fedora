@@ -61,7 +61,9 @@ for rel in \
     .config/systemd/user/caelestia-app-theme-sync.service \
     .config/systemd/user/caelestia-scheme-reload.path \
     .config/systemd/user/caelestia-scheme-reload.service \
-    .local/bin/caelestia; do
+    .config/systemd/user/bluez-agent.service \
+    .local/bin/caelestia \
+    .local/bin/bluez-agent; do
     backup_path "$rel"
 done
 for s in caelestia-screenshot-all.sh caelestia-sync-app-theme.sh caelestia-toggle-theme.sh caelestia-wallpaper-picker.sh helium-webgpu-fallback.sh ocr-snap.sh; do
@@ -95,15 +97,17 @@ cp -a "$files/.config/systemd/user/caelestia-app-theme-sync.path" \
       "$files/.config/systemd/user/caelestia-app-theme-sync.service" \
       "$files/.config/systemd/user/caelestia-scheme-reload.path" \
       "$files/.config/systemd/user/caelestia-scheme-reload.service" \
+      "$files/.config/systemd/user/bluez-agent.service" \
       "$HOME/.config/systemd/user/"
 
 install -m 0755 "$files/.local/bin/caelestia" "$HOME/.local/bin/caelestia"
+install -m 0755 "$files/.local/bin/bluez-agent" "$HOME/.local/bin/bluez-agent"
 cp -a "$files/Scripts/." "$HOME/Scripts/"
 chmod +x "$HOME/Scripts/"*.sh "$HOME/.config/caelestia/hypr-gestures.sh" 2>/dev/null || true
 
-echo "==> Enabling user services (scheme reload + app theme sync)"
+echo "==> Enabling user services (scheme reload + app theme sync + BlueZ pairing agent)"
 systemctl --user daemon-reload 2>/dev/null || true
-systemctl --user enable --now caelestia-scheme-reload.path caelestia-app-theme-sync.path 2>/dev/null || true
+systemctl --user enable --now bluez-agent.service caelestia-scheme-reload.path caelestia-app-theme-sync.path 2>/dev/null || true
 
 echo "==> Initialising Caelestia dynamic colour scheme"
 if command -v caelestia >/dev/null 2>&1; then

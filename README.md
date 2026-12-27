@@ -57,6 +57,14 @@ The installer:
   `Super+B` helium GPU wrapper, `Super+V` sunbird, `Super+Shift+X` OCR snap.
 - **Portal file picker:** Luciole via
   `~/.config/xdg-desktop-portal/hyprland-portals.conf`.
+- **Bluetooth pairing:** `bluez-agent.service` registers a BlueZ
+  `NoInputNoOutput` pairing agent for the user session and enables the adapter's
+  `Pairable` flag. Quickshell's `BluetoothDevice.pair()` (used by Caelestia's
+  "Pair new device" page) does not register an agent itself, so without this
+  BlueZ rejects confirmation-required devices such as BLE keyboards with
+  `No agent available for request type 2`. If the adapter ever gets stuck in
+  `on-disabling` after a failed pairing, reset it with
+  `rfkill block bluetooth && rfkill unblock bluetooth`.
 - **Touchscreen gestures:** `~/.config/caelestia/hypr-gestures.sh` (uses `lisgd`;
   auto-detects the focused output and touchscreen device).
 - **Caelestia shell patches:** no shadow around drawer windows, icon-button fill
@@ -102,6 +110,7 @@ files/                     # files copied into $HOME
   .config/                 # hypr, caelestia, quickshell overrides, qtengine,
                            # portal config, systemd user units
   .local/bin/caelestia     # wrapper: qtengine only for `caelestia shell`
+  .local/bin/bluez-agent   # BlueZ pairing agent for Caelestia/Quickshell
   Scripts/                 # caelestia helpers, screenshot/theme/wallpaper scripts
 legacy/
   install-caelestia-hyprland.sh  # original minimal installer (kept for reference)

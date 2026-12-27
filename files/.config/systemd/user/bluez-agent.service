@@ -1,0 +1,13 @@
+[Unit]
+Description=BlueZ pairing agent for Caelestia/Quickshell Bluetooth pairing
+After=bluetooth.service
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/bluez-agent
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target
