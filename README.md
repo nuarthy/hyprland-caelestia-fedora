@@ -45,10 +45,12 @@ The installer:
 
 - **Keymap:** `Alt`-based vim-style focus/move (`Alt+H/J/K/L`), workspace digits
   (`Alt+1..0`), monitor focus/move, width presets, groups, screenshots, media keys.
-- **Workspaces:** `Alt+Ctrl+H/L` cycle only existing workspaces and stop at the
-  first/last one (never create empty workspaces); `Alt+Shift+Ctrl+H/L` move the
-  active window and create the next workspace on demand. The Caelestia bar
-  workspace scroll is patched to behave the same way.
+- **Workspaces:** `Alt+Ctrl+H/L` cycle existing workspaces, plus **one** empty
+  workspace after the last used one (so you can easily open a new app there).
+  Going right again on that empty workspace stops instead of creating more; once
+  it has a window, the next empty workspace becomes available.
+  `Alt+Shift+Ctrl+H/L` move the active window and create the next workspace on
+  demand. The Caelestia bar workspace scroll is patched to behave the same way.
 - **Overview:** `Alt+G` toggles **Hyprspace**.
 - **Launcher/shell:** `Super+Space` Caelestia launcher, `Super+Comma` Nexus,
   `Super+X` session, `Super+L` lock, `Super+Shift+C` theme toggle,

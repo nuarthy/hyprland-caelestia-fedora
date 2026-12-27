@@ -84,16 +84,21 @@ ColumnLayout {
             if (specialWs?.length > 0)
                 Hypr.dispatch(Hypr.usingLua ? `hl.dsp.workspace.toggle_special("${specialWs.slice(8)}")` : `togglespecialworkspace ${specialWs.slice(8)}`);
             else {
-                const ids = Hypr.workspaces.values
-                    .filter(w => !w.name.startsWith("special:") && w.id > 0)
-                    .map(w => w.id)
-                    .sort((a, b) => a - b);
+                const workspaces = Hypr.workspaces.values.filter(w => !w.name.startsWith("special:") && w.id > 0);
+                const ids = workspaces.map(w => w.id).sort((a, b) => a - b);
+                const used = workspaces.filter(w => (w.lastIpcObject?.windows ?? 0) > 0).map(w => w.id);
+                const maxUsed = used.length > 0 ? Math.max(...used) : 0;
                 const cur = mon?.activeWorkspace?.id ?? 1;
                 let target = cur;
-                if (angleDelta.y > 0)
+                if (angleDelta.y > 0) {
                     target = ids.filter(id => id < cur).pop() ?? Math.min(cur, ids[0] ?? cur);
-                else
-                    target = ids.find(id => id > cur) ?? Math.max(cur, ids[ids.length - 1] ?? cur);
+                } else {
+                    const nextExisting = ids.find(id => id > cur);
+                    if (nextExisting !== undefined)
+                        target = nextExisting;
+                    else if (maxUsed > 0 && cur === maxUsed)
+                        target = maxUsed + 1;
+                }
                 if (target !== cur)
                     Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ workspace = ${target} })` : `workspace ${target}`);
             }

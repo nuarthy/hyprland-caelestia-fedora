@@ -182,9 +182,10 @@ hl.bind("ALT + K", hl.dsp.focus({ direction = "up" }), repeating)
 hl.bind("ALT + SHIFT + J", hl.dsp.window.move({ direction = "down" }), repeating)
 hl.bind("ALT + SHIFT + K", hl.dsp.window.move({ direction = "up" }), repeating)
 
--- Workspaces: cycle existing workspaces only, stopping at first/last --------
--- Never creates a new empty workspace; new workspaces are created on demand
--- (moving a window with Alt+Shift+Ctrl+H/L, or focusing Workspace with Alt+digit).
+-- Workspaces: cycle existing workspaces, plus ONE empty workspace after the
+-- last used one. On the empty workspace, going right stops instead of creating
+-- another; once a window is placed there it becomes used and the next empty
+-- workspace is available again.
 function cycle_workspace(direction)
     local active = hl.get_active_workspace()
     if not active then
@@ -192,9 +193,13 @@ function cycle_workspace(direction)
     end
     local current = active.id or 1
     local ids = {}
+    local max_used = nil
     for _, ws in ipairs(hl.get_workspaces()) do
         if not ws.special and ws.id and (not active.monitor or not ws.monitor or ws.monitor == active.monitor) then
             ids[#ids + 1] = ws.id
+            if (ws.windows or 0) > 0 and (not max_used or ws.id > max_used) then
+                max_used = ws.id
+            end
         end
     end
     table.sort(ids)
@@ -211,7 +216,11 @@ function cycle_workspace(direction)
             end
         end
         if not target then
-            target = math.max(current, ids[#ids])
+            if max_used and current == max_used then
+                target = max_used + 1
+            else
+                target = current
+            end
         end
     else
         for i = #ids, 1, -1 do
