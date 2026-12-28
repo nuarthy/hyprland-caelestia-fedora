@@ -61,7 +61,9 @@ The installer:
   indicators follow the same ranges and show one extra empty workspace after
   each monitor's last used one. If a workspace at the range maximum is filled
   while lower slots are free, the top workspaces shift down so the maximum
-  stays available as the trailing empty workspace.
+  stays available as the trailing empty workspace. When only one monitor is
+  connected, both ranges combine into `1-10`; the bar pages through them 5 at
+  a time, swapping to `6-10` when the active workspace enters `6`.
 - **Overview:** `Alt+G` toggles **Hyprspace**, configured to show one trailing
   empty workspace per monitor within its fixed range (capped at 5/10, no
   in-between placeholders), matching the Caelestia bars.

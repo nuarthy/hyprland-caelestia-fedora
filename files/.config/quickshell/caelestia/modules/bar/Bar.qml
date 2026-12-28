@@ -85,9 +85,10 @@ ColumnLayout {
                 Hypr.dispatch(Hypr.usingLua ? `hl.dsp.workspace.toggle_special("${specialWs.slice(8)}")` : `togglespecialworkspace ${specialWs.slice(8)}`);
             else {
                 const monitors = Hypr.monitors.values;
-                const isMain = monitors.length <= 1 || (mon?.x ?? 0) === 0;
-                const rangeStart = isMain ? 1 : 6;
-                const rangeEnd = isMain ? 5 : 10;
+                const singleMonitor = monitors.length <= 1;
+                const isMain = singleMonitor || (mon?.x ?? 0) === 0;
+                const rangeStart = singleMonitor || isMain ? 1 : 6;
+                const rangeEnd = singleMonitor ? 10 : isMain ? 5 : 10;
                 const allWs = Hypr.workspaces.values.filter(w => !w.name.startsWith("special:") && w.id > 0);
                 const occupied = new Set(allWs.map(w => w.id));
                 const workspaces = allWs.filter(w => w.id >= rangeStart && w.id <= rangeEnd && (!mon || w.monitor === mon));

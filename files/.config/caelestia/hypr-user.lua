@@ -183,8 +183,11 @@ local function monitor_workspace_range(monitor)
         return nil, nil
     end
     local monitors = hl.get_monitors()
-    -- With only one connected display, treat it as the main monitor.
-    if #monitors <= 1 or (monitor.x or 0) == 0 then
+    -- With only one connected display, combine both ranges (1-10) on it.
+    if #monitors <= 1 then
+        return 1, 10
+    end
+    if (monitor.x or 0) == 0 then
         return 1, 5
     end
     return 6, 10
@@ -194,11 +197,29 @@ end
 -- lands on the wrong monitor. Re-run on layout changes so ranges follow the
 -- main display even if monitor IDs are reassigned.
 local function register_workspace_ranges()
-    for _, mon in ipairs(hl.get_monitors()) do
+    local monitors = hl.get_monitors()
+    for _, mon in ipairs(monitors) do
         local min_id, max_id = monitor_workspace_range(mon)
         if min_id then
             for id = min_id, max_id do
                 hl.workspace_rule({ workspace = tostring(id), monitor = mon.name })
+            end
+        end
+    end
+
+    -- Keep existing workspaces on the monitor that owns their range (e.g.
+    -- move 6-10 to the secondary when it is reconnected, or keep them on the
+    -- main monitor when it is the only display).
+    for _, ws in ipairs(hl.get_workspaces()) do
+        if not ws.special and ws.id and ws.monitor then
+            for _, mon in ipairs(monitors) do
+                local min_id, max_id = monitor_workspace_range(mon)
+                if min_id and ws.id >= min_id and ws.id <= max_id then
+                    if mon.id ~= ws.monitor.id then
+                        hl.dispatch(hl.dsp.workspace.move({ workspace = ws.id, monitor = mon.name }))
+                    end
+                    break
+                end
             end
         end
     end

@@ -1,0 +1,21 @@
+--- a/src/Render.cpp
++++ b/src/Render.cpp
+@@ -280,12 +280,14 @@
+     }
+ 
+     // add one trailing empty workspace within this monitor's fixed range,
+-    // matching the Caelestia bar (main monitor 1-5, secondary 6-10).
++    // matching the Caelestia bar (main 1-5 + secondary 6-10, or 1-10 when
++    // only one monitor is connected).
+     if (config.showNewWorkspace->value()) {
+         const auto monitorCount = State::monitorState()->monitors().size();
+-        const bool isMainMonitor = monitorCount <= 1 || owner->m_position.x == 0;
+-        const int rangeStart = isMainMonitor ? 1 : 6;
+-        const int rangeEnd = isMainMonitor ? 5 : 10;
++        const bool singleMonitor = monitorCount <= 1;
++        const bool isMainMonitor = singleMonitor || owner->m_position.x == 0;
++        const int rangeStart = singleMonitor || isMainMonitor ? 1 : 6;
++        const int rangeEnd = singleMonitor ? 10 : isMainMonitor ? 5 : 10;
+ 
+         int maxID = 0;
+         bool maxUsed = false;
