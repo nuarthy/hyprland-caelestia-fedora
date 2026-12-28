@@ -150,25 +150,8 @@ StyledClippingRect {
             }
         }
 
-        Loader {
-            asynchronous: true
-            opacity: Config.bar.workspaces.showUnoccupied ? 0 : 1
-            active: opacity > 0
-
-            anchors.fill: parent
-            anchors.margins: Tokens.padding.extraSmall
-
-            sourceComponent: GapMarkers {
-                workspaces: root.workspaces
-                wsSpacing: workspaces.spacing
-            }
-
-            Behavior on opacity {
-                Anim {
-                    type: Anim.DefaultEffects
-                }
-            }
-        }
+        // Gap markers are intentionally disabled: workspace IDs are globally
+        // sparse now (per-monitor slots), so numeric ID gaps are not visual gaps.
 
         Loader {
             asynchronous: true
