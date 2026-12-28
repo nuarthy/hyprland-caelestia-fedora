@@ -71,18 +71,20 @@ hl.config({
 ----------------------------------------------------------------------
 -- Monitors (mirrors niri local.kdl)
 ----------------------------------------------------------------------
--- Hyprland already applies "preferred" mode on every output from hyprland.lua.
--- The author's laptop used:
---   eDP-1, 1920x1200@120.003, scale 1, VRR on, position 0x0
--- Uncomment/adjust per output if you want the same fixed setup:
--- hl.monitor({
---     output   = "eDP-1",
---     mode     = "1920x1200@120.003",
---     position = "0x0",
---     scale    = 1,
---     vrr      = 1,
--- })
--- hl.monitor({ output = "HDMI-A-1", mode = "1920x1080@180", position = "-1920x0", scale = 1 })
+-- Persistent per-monitor rules live in ~/.config/caelestia/hypr-monitors.lua,
+-- matched by EDID description so they survive port changes and reconnects.
+-- Edit them with Nexus -> Displays or `hypr-monitors` (see README).
+local monitors_path = home .. "/.config/caelestia/hypr-monitors.lua"
+local monitors_file = io.open(monitors_path, "r")
+if monitors_file then
+    monitors_file:close()
+    local ok, monitors = pcall(dofile, monitors_path)
+    if ok and type(monitors) == "table" then
+        for _, monitor in ipairs(monitors) do
+            hl.monitor(monitor)
+        end
+    end
+end
 
 ----------------------------------------------------------------------
 -- Window rules (from niri config.kdl)
@@ -317,25 +319,82 @@ hl.bind("ALT + grave", cycle_same_app(true), repeating)
 hl.bind("ALT + SHIFT + grave", cycle_same_app(false), repeating)
 
 -- Monitor focus / move ----------------------------------------------------
-hl.bind("ALT + Comma", hl.dsp.focus({ monitor = "u" }))
-hl.bind("ALT + M", hl.dsp.focus({ monitor = "d" }))
-hl.bind("ALT + N", hl.dsp.focus({ monitor = "l" }))
-hl.bind("ALT + Period", hl.dsp.focus({ monitor = "r" }))
+-- Pick neighbour monitors from their layout geometry instead of relying on
+-- Hyprland's directional lookup, which fails if there is a gap between outputs.
+function monitor_center(m)
+    local scale = (m.scale and m.scale > 0) and m.scale or 1
+    return m.x + (m.width / scale) / 2, m.y + (m.height / scale) / 2
+end
 
-hl.bind("ALT + SHIFT + Comma", hl.dsp.window.move({ monitor = "u" }))
-hl.bind("ALT + SHIFT + M", hl.dsp.window.move({ monitor = "d" }))
-hl.bind("ALT + SHIFT + N", hl.dsp.window.move({ monitor = "l" }))
-hl.bind("ALT + SHIFT + Period", hl.dsp.window.move({ monitor = "r" }))
+function neighbor_monitor(direction)
+    local active = hl.get_active_monitor()
+    if not active then
+        return nil
+    end
+    local ax, ay = monitor_center(active)
+    local best, best_score = nil, nil
+    for _, m in ipairs(hl.get_monitors()) do
+        if m.name ~= active.name and m.enabled ~= false then
+            local mx, my = monitor_center(m)
+            local dx, dy = mx - ax, my - ay
+            local primary, secondary
+            if direction == "l" then
+                primary, secondary = -dx, math.abs(dy)
+            elseif direction == "r" then
+                primary, secondary = dx, math.abs(dy)
+            elseif direction == "u" then
+                primary, secondary = -dy, math.abs(dx)
+            else
+                primary, secondary = dy, math.abs(dx)
+            end
+            if primary > 0 then
+                local score = primary + secondary * 2
+                if not best_score or score < best_score then
+                    best, best_score = m, score
+                end
+            end
+        end
+    end
+    return best
+end
 
-hl.bind("SUPER + CTRL + H", hl.dsp.focus({ monitor = "l" }))
-hl.bind("SUPER + CTRL + L", hl.dsp.focus({ monitor = "r" }))
-hl.bind("SUPER + CTRL + Left", hl.dsp.focus({ monitor = "l" }))
-hl.bind("SUPER + CTRL + Right", hl.dsp.focus({ monitor = "r" }))
+function focus_monitor(direction)
+    return function()
+        local target = neighbor_monitor(direction)
+        if target then
+            hl.dispatch(hl.dsp.focus({ monitor = target.name }))
+        end
+    end
+end
 
-hl.bind("SUPER + SHIFT + CTRL + H", hl.dsp.window.move({ monitor = "l" }))
-hl.bind("SUPER + SHIFT + CTRL + L", hl.dsp.window.move({ monitor = "r" }))
-hl.bind("SUPER + SHIFT + CTRL + Left", hl.dsp.window.move({ monitor = "l" }))
-hl.bind("SUPER + SHIFT + CTRL + Right", hl.dsp.window.move({ monitor = "r" }))
+function move_window_to_monitor(direction)
+    return function()
+        local target = neighbor_monitor(direction)
+        if target then
+            hl.dispatch(hl.dsp.window.move({ monitor = target.name }))
+        end
+    end
+end
+
+hl.bind("ALT + Comma", focus_monitor("u"))
+hl.bind("ALT + M", focus_monitor("d"))
+hl.bind("ALT + N", focus_monitor("l"))
+hl.bind("ALT + Period", focus_monitor("r"))
+
+hl.bind("ALT + SHIFT + Comma", move_window_to_monitor("u"))
+hl.bind("ALT + SHIFT + M", move_window_to_monitor("d"))
+hl.bind("ALT + SHIFT + N", move_window_to_monitor("l"))
+hl.bind("ALT + SHIFT + Period", move_window_to_monitor("r"))
+
+hl.bind("SUPER + CTRL + H", focus_monitor("l"))
+hl.bind("SUPER + CTRL + L", focus_monitor("r"))
+hl.bind("SUPER + CTRL + Left", focus_monitor("l"))
+hl.bind("SUPER + CTRL + Right", focus_monitor("r"))
+
+hl.bind("SUPER + SHIFT + CTRL + H", move_window_to_monitor("l"))
+hl.bind("SUPER + SHIFT + CTRL + L", move_window_to_monitor("r"))
+hl.bind("SUPER + SHIFT + CTRL + Left", move_window_to_monitor("l"))
+hl.bind("SUPER + SHIFT + CTRL + Right", move_window_to_monitor("r"))
 
 -- Hyprspace workspace overview plugin (KZDKM/Hyprspace)
 hl.plugin.load(home .. "/.local/share/hyprspace/Hyprspace.so")
@@ -405,7 +464,7 @@ hl.bind("XF86KbdBrightnessUp", hl.dsp.exec_cmd("brightnessctl -d asus::kbd_backl
 
 ----------------------------------------------------------------------
 -- Not mapped (niri-only actions with no Hyprland equivalent):
---   Alt+G               toggle-overview            (mapped to Hyprspace overview above)
+--   Alt+G               toggle-overview            (mapped to caelestia:showall above)
 --   SUPER+Shift+Page_Up move-workspace-up          (Hyprland workspaces are numeric)
 --   SUPER+Home          focus-column-first         (dwindle has no column order)
 --   SUPER+CTRL+C        center-visible-columns     (dwindle has no columns)

@@ -1,0 +1,407 @@
+#!/usr/bin/python3
+"""Helper for Hyprland monitor configuration on Fedora / Lua config.
+
+Manages ~/.config/caelestia/hypr-monitors.lua (loaded by hypr-user.lua) and
+provides a small JSON interface for the Caelestia Nexus "Displays" page.
+
+Rules are keyed by EDID description (`desc:<description>`) when available, so a
+monitor keeps its mode/position/scale even if it is plugged into another port.
+"""
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+CONFIG_PATH = (
+    Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config")))
+    / "caelestia"
+    / "hypr-monitors.lua"
+)
+
+MODE_RE = re.compile(r"^(?P<w>\d+)x(?P<h>\d+)@(?P<r>\d+(?:\.\d+)?)(?:Hz)?$")
+POS_RE = re.compile(r"^-?\d+x-?\d+$")
+KNOWN_FIELDS = ("output", "mode", "position", "scale", "transform", "vrr")
+
+
+def lua_escape(value: str) -> str:
+    return value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\r", "\\r")
+
+
+def lua_unescape(value: str) -> str:
+    return (
+        value.replace("\\n", "\n")
+        .replace("\\r", "\r")
+        .replace('\\"', '"')
+        .replace("\\\\", "\\")
+    )
+
+
+def format_refresh(value: float) -> str:
+    return f"{value:.3f}".rstrip("0").rstrip(".") or "0"
+
+
+def parse_mode(value: str):
+    m = MODE_RE.match(value.strip())
+    if not m:
+        return None
+    return int(m.group("w")), int(m.group("h")), float(m.group("r"))
+
+
+def mode_value(label: str) -> str:
+    return re.sub(r"Hz$", "", label.strip())
+
+
+def read_rules():
+    if not CONFIG_PATH.exists():
+        return []
+    try:
+        text = CONFIG_PATH.read_text()
+    except OSError:
+        return []
+
+    rules = []
+    for block in re.findall(r"\{([^{}]*)\}", text):
+        rule = {}
+        for key, raw in re.findall(
+            r'(\w+)\s*=\s*("(?:[^"\\]|\\.)*"|true|false|-?\d+(?:\.\d+)?)',
+            block,
+        ):
+            if key not in KNOWN_FIELDS:
+                continue
+            if raw.startswith('"'):
+                rule[key] = lua_unescape(raw[1:-1])
+            elif raw in ("true", "false"):
+                rule[key] = raw == "true"
+            elif "." in raw:
+                rule[key] = float(raw)
+            else:
+                rule[key] = int(raw)
+        if rule.get("output"):
+            rules.append(rule)
+    return rules
+
+
+def write_rules(rules):
+    CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    lines = [
+        "-- Managed by ~/.local/bin/hypr-monitors and Caelestia Nexus -> Displays.",
+        "-- Matched by EDID description so a monitor keeps its settings across ports.",
+        "return {",
+    ]
+    for rule in rules:
+        lines.append("    {")
+        for key in KNOWN_FIELDS:
+            if key not in rule or rule[key] is None:
+                continue
+            val = rule[key]
+            if isinstance(val, str):
+                lit = '"' + lua_escape(val) + '"'
+            elif isinstance(val, bool):
+                lit = "true" if val else "false"
+            elif isinstance(val, float):
+                lit = f"{val:g}"
+            else:
+                lit = str(val)
+            lines.append(f"        {key} = {lit},")
+        lines.append("    },")
+    lines.append("}")
+
+    tmp = CONFIG_PATH.with_suffix(".lua.new")
+    tmp.write_text("\n".join(lines) + "\n")
+    os.replace(tmp, CONFIG_PATH)
+
+
+def selector_for(monitor):
+    desc = (monitor.get("description") or "").strip()
+    if desc:
+        return "desc:" + desc
+    return monitor.get("name", "")
+
+
+def run_hyprctl(*args):
+    return subprocess.run(
+        ["hyprctl", *args],
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        timeout=20,
+    )
+
+
+def get_raw_monitors():
+    try:
+        out = subprocess.check_output(
+            ["hyprctl", "monitors", "all", "-j"], text=True, stderr=subprocess.DEVNULL
+        )
+        return json.loads(out)
+    except Exception:
+        return []
+
+
+def current_mode_for(monitor, modes):
+    width = monitor.get("width") or 0
+    height = monitor.get("height") or 0
+    refresh = float(monitor.get("refreshRate") or 0)
+    best = None
+    best_delta = None
+    for item in modes:
+        parsed = parse_mode(item["value"])
+        if not parsed:
+            continue
+        w, h, r = parsed
+        if w != width or h != height:
+            continue
+        delta = abs(r - refresh)
+        if best is None or delta < best_delta:
+            best = item["value"]
+            best_delta = delta
+    if best:
+        return best
+    if width and height:
+        return f"{width}x{height}@{format_refresh(refresh)}"
+    return "preferred"
+
+
+def monitor_payload(monitor, rules_by_selector):
+    selector = selector_for(monitor)
+    rule = rules_by_selector.get(selector)
+    modes = []
+    seen = set()
+    for raw in monitor.get("availableModes") or []:
+        value = mode_value(raw)
+        if not parse_mode(value) or value in seen:
+            continue
+        seen.add(value)
+        modes.append({"label": raw.strip(), "value": value})
+
+    current_mode = current_mode_for(monitor, modes)
+    x = int(monitor.get("x") or 0)
+    y = int(monitor.get("y") or 0)
+    scale = float(monitor.get("scale") or 1)
+    transform = int(monitor.get("transform") or 0)
+    vrr = 1 if monitor.get("vrr") else 0
+    mode = current_mode
+
+    if rule:
+        if isinstance(rule.get("mode"), str) and rule["mode"]:
+            rule_mode = rule["mode"]
+            parsed_rule = parse_mode(rule_mode)
+            matched_mode = None
+            if parsed_rule:
+                rw, rh, rr = parsed_rule
+                for item in modes:
+                    parsed_item = parse_mode(item["value"])
+                    if not parsed_item:
+                        continue
+                    iw, ih, ir = parsed_item
+                    if iw == rw and ih == rh and abs(ir - rr) <= 0.05:
+                        matched_mode = item["value"]
+                        break
+            mode = matched_mode or rule_mode
+        pos = rule.get("position")
+        if isinstance(pos, str) and POS_RE.match(pos):
+            px, py = pos.split("x")
+            x, y = int(px), int(py)
+        if rule.get("scale") is not None:
+            scale = float(rule["scale"])
+        if rule.get("transform") is not None:
+            transform = int(rule["transform"])
+        if rule.get("vrr") is not None:
+            vrr = int(rule["vrr"])
+
+    # Keep a saved mode selectable even if the kernel reports a slightly
+    # different rounded refresh value (e.g. 120.003 saved vs 120.00 offered).
+    if mode and not any(m["value"] == mode for m in modes):
+        modes.insert(0, {"label": mode, "value": mode})
+
+    return {
+        "name": monitor.get("name", ""),
+        "description": monitor.get("description", ""),
+        "selector": selector,
+        "focused": bool(monitor.get("focused")),
+        "width": int(monitor.get("width") or 0),
+        "height": int(monitor.get("height") or 0),
+        "refreshRate": float(monitor.get("refreshRate") or 0),
+        "x": x,
+        "y": y,
+        "scale": scale,
+        "transform": transform,
+        "vrr": vrr,
+        "mode": mode,
+        "currentMode": current_mode,
+        "hasRule": rule is not None,
+        "modes": modes,
+    }
+
+
+def list_payload():
+    rules = read_rules()
+    by_selector = {r["output"]: r for r in rules}
+    monitors = [monitor_payload(m, by_selector) for m in get_raw_monitors()]
+    return {"ok": True, "configPath": str(CONFIG_PATH), "monitors": monitors}
+
+
+def reload_hyprland():
+    try:
+        res = run_hyprctl("reload")
+        if res.returncode != 0:
+            return False, (res.stderr or res.stdout or "hyprctl reload failed").strip()
+    except Exception as exc:
+        return False, str(exc)
+
+    time.sleep(0.35)
+    try:
+        errors = run_hyprctl("configerrors").stdout.strip()
+    except Exception as exc:
+        return False, str(exc)
+    if errors:
+        return False, errors
+    return True, ""
+
+
+def cmd_list(_args):
+    print(json.dumps(list_payload()))
+    return 0
+
+
+def build_rule(selector, mode, position, scale, transform, vrr):
+    selector = selector.strip()
+    mode = mode.strip()
+    position = position.strip()
+    if not selector:
+        raise ValueError("Missing monitor selector")
+    if mode != "preferred" and not parse_mode(mode):
+        raise ValueError(f"Invalid mode: {mode}")
+    if position != "auto" and not POS_RE.match(position):
+        raise ValueError(f"Invalid position: {position}")
+    scale = float(scale)
+    transform = int(transform)
+    vrr = int(vrr)
+    if not (0.25 <= scale <= 4.0):
+        raise ValueError("Scale must be between 0.25 and 4.0")
+    if not (0 <= transform <= 7):
+        raise ValueError("Transform must be 0..7")
+    if not (0 <= vrr <= 3):
+        raise ValueError("VRR must be 0..3")
+    return {
+        "output": selector,
+        "mode": mode,
+        "position": position,
+        "scale": round(scale, 4),
+        "transform": transform,
+        "vrr": vrr,
+    }
+
+
+def merge_rules(old_rules, new_rules):
+    by_selector = {r["output"]: r for r in new_rules}
+    merged = []
+    seen = set()
+    for old in old_rules:
+        selector = old.get("output")
+        if selector in by_selector:
+            merged.append(by_selector[selector])
+            seen.add(selector)
+        else:
+            merged.append(old)
+    for rule in new_rules:
+        if rule["output"] not in seen:
+            merged.append(rule)
+    return merged
+
+
+def cmd_apply(args):
+    try:
+        rule = build_rule(args.selector, args.mode, args.position, args.scale, args.transform, args.vrr)
+    except ValueError as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}))
+        return 1
+
+    write_rules(merge_rules(read_rules(), [rule]))
+    ok, error = reload_hyprland()
+    if not ok:
+        print(json.dumps({"ok": False, "error": error, "saved": True}))
+        return 1
+    print(json.dumps({"ok": True, "message": "Saved and applied"}))
+    return 0
+
+
+def cmd_apply_all(args):
+    new_rules = []
+    try:
+        for spec in args.rule:
+            parts = spec.split("|")
+            if len(parts) != 6:
+                raise ValueError(f"Bad rule specification: {spec}")
+            selector, mode, position, scale, transform, vrr = parts
+            new_rules.append(build_rule(selector, mode, position, scale, transform, vrr))
+    except ValueError as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}))
+        return 1
+
+    if not new_rules:
+        print(json.dumps({"ok": False, "error": "No monitor rules supplied"}))
+        return 1
+
+    write_rules(merge_rules(read_rules(), new_rules))
+    ok, error = reload_hyprland()
+    if not ok:
+        print(json.dumps({"ok": False, "error": error, "saved": True}))
+        return 1
+    print(json.dumps({"ok": True, "message": "Saved and applied"}))
+    return 0
+
+
+def cmd_remove(args):
+    selector = args.selector.strip()
+    old_rules = read_rules()
+    new_rules = [r for r in old_rules if r.get("output") != selector]
+    write_rules(new_rules)
+    ok, error = reload_hyprland()
+    if not ok:
+        print(json.dumps({"ok": False, "error": error, "saved": True}))
+        return 1
+    print(json.dumps({"ok": True, "message": "Removed saved rule"}))
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Hyprland monitor config helper")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_list = sub.add_parser("list", help="List monitors and saved values as JSON")
+    p_list.set_defaults(func=cmd_list)
+
+    p_apply = sub.add_parser("apply", help="Save and apply one monitor rule")
+    p_apply.add_argument("--selector", required=True)
+    p_apply.add_argument("--mode", required=True)
+    p_apply.add_argument("--position", required=True)
+    p_apply.add_argument("--scale", required=True, type=float)
+    p_apply.add_argument("--transform", type=int, default=0)
+    p_apply.add_argument("--vrr", type=int, default=0)
+    p_apply.set_defaults(func=cmd_apply)
+
+    p_apply_all = sub.add_parser("apply-all", help="Save and apply several monitor rules atomically")
+    p_apply_all.add_argument(
+        "--rule",
+        action="append",
+        required=True,
+        help="selector|mode|position|scale|transform|vrr",
+    )
+    p_apply_all.set_defaults(func=cmd_apply_all)
+
+    p_remove = sub.add_parser("remove", help="Remove a saved monitor rule")
+    p_remove.add_argument("--selector", required=True)
+    p_remove.set_defaults(func=cmd_remove)
+
+    args = parser.parse_args()
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

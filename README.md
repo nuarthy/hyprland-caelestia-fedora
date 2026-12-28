@@ -69,6 +69,16 @@ The installer:
   `No agent available for request type 2`. If the adapter ever gets stuck in
   `on-disabling` after a failed pairing, reset it with
   `rfkill block bluetooth && rfkill unblock bluetooth`.
+- **Displays (Nexus → Displays):** per-monitor resolution/refresh rate, scale,
+  rotation, VRR, and a draggable visual layout preview. Dragging snaps monitors
+  flush against each other instead of allowing overlap. **Apply & save** writes
+  `~/.config/caelestia/hypr-monitors.lua` keyed by EDID description, so each
+  monitor keeps its mode/position across reconnects and port changes. The helper
+  CLI is `hypr-monitors` (`list`, `apply`, `apply-all`, `remove`); output
+  monitors without a saved rule still fall back to Hyprland's preferred mode.
+- **Monitor focus/move:** `Alt+N`/`Alt+Period`/`Alt+Comma`/`Alt+M` and the
+  `Super+Ctrl` / `Super+Shift+Ctrl` monitor binds pick neighbours by layout
+  geometry, so they work even with non-flush monitor positions.
 - **Touchscreen gestures:** `~/.config/caelestia/hypr-gestures.sh` (uses `lisgd`;
   auto-detects the focused output and touchscreen device).
 - **Caelestia shell patches:** no shadow around drawer windows, icon-button fill
@@ -77,9 +87,11 @@ The installer:
 
 ## Adjust after installing
 
-- **Monitor layout:** `~/.config/caelestia/hypr-user.lua` intentionally leaves
-  out a hard-coded monitor mode so any display gets Hyprland's preferred mode.
-  Uncomment/edit the `hl.monitor({...})` example there to match your display.
+- **Monitor layout:** open Caelestia Nexus → **Displays**, drag monitors into
+  place, pick resolution/refresh/scale/rotation/VRR, then click **Apply & save**.
+  Rules are stored in `~/.config/caelestia/hypr-monitors.lua` (by EDID
+  description) and loaded automatically by `hypr-user.lua`. Unconfigured
+  monitors use Hyprland's preferred mode until saved.
 - **Weather location:** edit `services.weatherLocation` in
   `~/.config/caelestia/shell.json`.
 - **Cursor theme:** `hypr-vars.lua` uses `VivianBLZ`; change `cursorTheme` if you
@@ -116,6 +128,7 @@ files/                     # files copied into $HOME
                            # portal config, systemd user units
   .local/bin/caelestia     # wrapper: qtengine only for `caelestia shell`
   .local/bin/bluez-agent   # BlueZ pairing agent for Caelestia/Quickshell
+  .local/bin/hypr-monitors # monitor config helper used by Nexus -> Displays
   Scripts/                 # caelestia helpers, screenshot/theme/wallpaper scripts
 legacy/
   install-caelestia-hyprland.sh  # original minimal installer (kept for reference)

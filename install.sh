@@ -63,7 +63,8 @@ for rel in \
     .config/systemd/user/caelestia-scheme-reload.service \
     .config/systemd/user/bluez-agent.service \
     .local/bin/caelestia \
-    .local/bin/bluez-agent; do
+    .local/bin/bluez-agent \
+    .local/bin/hypr-monitors; do
     backup_path "$rel"
 done
 for s in caelestia-screenshot-all.sh caelestia-sync-app-theme.sh caelestia-toggle-theme.sh caelestia-wallpaper-picker.sh helium-webgpu-fallback.sh ocr-snap.sh; do
@@ -102,6 +103,7 @@ cp -a "$files/.config/systemd/user/caelestia-app-theme-sync.path" \
 
 install -m 0755 "$files/.local/bin/caelestia" "$HOME/.local/bin/caelestia"
 install -m 0755 "$files/.local/bin/bluez-agent" "$HOME/.local/bin/bluez-agent"
+install -m 0755 "$files/.local/bin/hypr-monitors" "$HOME/.local/bin/hypr-monitors"
 cp -a "$files/Scripts/." "$HOME/Scripts/"
 chmod +x "$HOME/Scripts/"*.sh "$HOME/.config/caelestia/hypr-gestures.sh" 2>/dev/null || true
 
