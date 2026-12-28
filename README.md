@@ -45,6 +45,9 @@ The installer:
 
 - **Keymap:** `Alt`-based vim-style focus/move (`Alt+H/J/K/L`), workspace digits
   (`Alt+1..0`), monitor focus/move, width presets, groups, screenshots, media keys.
+  `Alt+Shift+H/L` moves the active window within its workspace; at the monitor's
+  left/right edge it moves the window to the previous/next workspace of the same
+  monitor (directional fallback to other monitors is disabled).
 - **Workspaces (per monitor):** `Alt+Ctrl+H/L` cycle existing workspaces on the
   current monitor, plus **one** empty workspace after its last used one. New
   empty workspace IDs are allocated globally free so cycling on one monitor

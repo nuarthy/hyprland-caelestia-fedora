@@ -29,6 +29,10 @@ hl.config({
     general = {
         layout = "dwindle",
     },
+    binds = {
+        -- Directional window focus/move must stay inside its monitor.
+        window_direction_monitor_fallback = false,
+    },
 })
 
 ----------------------------------------------------------------------
@@ -276,6 +280,39 @@ function move_window_workspace(direction)
     end
 end
 
+-- Alt+Shift+H/L: move the active window left/right inside the workspace; at
+-- the monitor's left/right edge, move it to the previous/next workspace of the
+-- same monitor instead of jumping to another monitor.
+function move_window_direction(direction)
+    local win = hl.get_active_window()
+    local mon = hl.get_active_monitor()
+    if not win or not mon then
+        return
+    end
+
+    local scale = (mon.scale and mon.scale > 0) and mon.scale or 1
+    local mon_left = mon.x
+    local mon_right = mon.x + mon.width / scale
+    local wx1 = win.at.x
+    local wx2 = wx1 + win.size.x
+
+    if direction == "right" then
+        if wx2 >= mon_right - 24 then
+            move_window_workspace(1)
+        else
+            hl.dispatch(hl.dsp.window.move({ direction = "right" }))
+        end
+    elseif direction == "left" then
+        if wx1 <= mon_left + 80 then
+            move_window_workspace(-1)
+        else
+            hl.dispatch(hl.dsp.window.move({ direction = "left" }))
+        end
+    else
+        hl.dispatch(hl.dsp.window.move({ direction = direction }))
+    end
+end
+
 hl.bind("ALT + CTRL + H", function() cycle_workspace(-1) end, repeating)
 hl.bind("ALT + CTRL + L", function() cycle_workspace(1) end, repeating)
 hl.bind("ALT + SHIFT + CTRL + H", function() move_window_workspace(-1) end, repeating)
@@ -319,8 +356,8 @@ end
 -- Focus / move / widths (dwindle equivalents of niri column actions) ------
 hl.bind("ALT + H", hl.dsp.focus({ direction = "left" }))
 hl.bind("ALT + L", hl.dsp.focus({ direction = "right" }))
-hl.bind("ALT + SHIFT + H", hl.dsp.window.move({ direction = "left" }))
-hl.bind("ALT + SHIFT + L", hl.dsp.window.move({ direction = "right" }))
+hl.bind("ALT + SHIFT + H", function() move_window_direction("left") end)
+hl.bind("ALT + SHIFT + L", function() move_window_direction("right") end)
 hl.bind("SUPER + mouse_down", hl.dsp.focus({ direction = "right" }))
 hl.bind("SUPER + mouse_up", hl.dsp.focus({ direction = "left" }))
 
