@@ -312,8 +312,17 @@ function move_window_workspace(direction)
         return
     end
     local current = active.id or 1
-    local target = cycle_workspace_target(direction)
-    if target and target ~= current and hl.get_active_window() then
+    local min_id, max_id = monitor_workspace_range(active.monitor)
+    if not min_id then
+        return
+    end
+    -- Step to the adjacent workspace slot, including empty slots, instead of
+    -- jumping to the next existing workspace.
+    local target = current + (direction > 0 and 1 or -1)
+    if target < min_id or target > max_id then
+        return
+    end
+    if hl.get_active_window() then
         hl.dispatch(hl.dsp.window.move({ workspace = target }))
     end
 end
