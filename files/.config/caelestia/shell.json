@@ -45,7 +45,7 @@
             "activeIndicator": true,
             "activeTrail": true,
             "showWindows": false,
-            "showUnoccupied": false,
+            "showUnoccupied": true,
             "shown": 5,
             "perMonitor": true
         }

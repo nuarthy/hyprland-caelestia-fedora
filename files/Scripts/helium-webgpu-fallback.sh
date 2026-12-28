@@ -155,4 +155,41 @@ printf '%s mode=%s gpu=%s vulkan=%s probe=%s hidden=%s\n' \
   "$(date '+%Y-%m-%d %H:%M:%S')" "$mode" "$gpu" "$vulkan_state" "$probe" \
   "${VK_LOADER_DRIVERS_DISABLE:-none}" > "$log" 2>/dev/null
 
-exec "$HELIUM_BIN" --enable-unsafe-webgpu --use-gl=angle "${vulkan_flags[@]}" "$@"
+focus_existing_helium() {
+  command -v hyprctl >/dev/null 2>&1 || return 0
+  local addr
+  addr=$(hyprctl clients -j 2>/dev/null | python3 -c '
+import json, sys
+try:
+    clients = json.load(sys.stdin)
+except Exception:
+    raise SystemExit(0)
+for client in clients:
+    if client.get("class") == "helium" and client.get("mapped", True):
+        print(client.get("address", ""))
+        break
+' 2>/dev/null) || return 0
+  if [ -n "$addr" ]; then
+    hyprctl eval "hl.dispatch(hl.dsp.focus({ window = 'address:${addr}' }))" >/dev/null 2>&1 || true
+  fi
+}
+
+# Chromium's single-instance forwarding opens URLs in the existing window
+# without always raising it on Wayland. Bring the existing Helium window
+# forward after a URL handoff; a cold start focuses itself normally.
+has_url=false
+for arg in "$@"; do
+  case "$arg" in
+    http://*|https://*|ftp://*|mailto:*|file://*) has_url=true ;;
+  esac
+done
+
+if $has_url && pgrep -x helium >/dev/null 2>&1; then
+  (
+    sleep 0.25
+    focus_existing_helium
+  ) >/dev/null 2>&1 &
+  "$HELIUM_BIN" --enable-unsafe-webgpu --use-gl=angle "${vulkan_flags[@]}" "$@"
+else
+  exec "$HELIUM_BIN" --enable-unsafe-webgpu --use-gl=angle "${vulkan_flags[@]}" "$@"
+fi
