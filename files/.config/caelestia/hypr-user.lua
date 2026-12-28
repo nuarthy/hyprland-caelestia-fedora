@@ -175,11 +175,68 @@ local function cycle_same_app(forward)
     end
 end
 
--- Workspace digits: Alt+1..9 -> workspace 1..9, Alt+0 -> workspace 10 ----
+-- Workspace digits: per-monitor slots (Alt+1..9 -> slot 1..9, Alt+0 -> slot 10)
+-- Hyprland workspace IDs are global, so the same ID can belong to another
+-- monitor. Digit shortcuts count workspace slots on the active monitor instead.
+local function monitor_workspace_state(monitor)
+    local ids = {}
+    local occupied = {}
+    for _, ws in ipairs(hl.get_workspaces()) do
+        if not ws.special and ws.id then
+            occupied[ws.id] = true
+            if not monitor or not ws.monitor or ws.monitor == monitor then
+                ids[#ids + 1] = ws.id
+            end
+        end
+    end
+    table.sort(ids)
+    return ids, occupied
+end
+
+function workspace_slot_target(slot)
+    local active = hl.get_active_workspace()
+    if not active then
+        return nil
+    end
+    local ids, occupied = monitor_workspace_state(active.monitor)
+    if slot <= #ids then
+        return ids[slot]
+    end
+    -- Slot doesn't exist yet on this monitor: use the next globally free ID so
+    -- we never jump to a workspace belonging to another monitor.
+    local next_id = (#ids > 0) and (ids[#ids] + 1) or 1
+    while occupied[next_id] do
+        next_id = next_id + 1
+    end
+    return next_id
+end
+
+function focus_workspace_slot(slot)
+    local active = hl.get_active_workspace()
+    if not active then
+        return
+    end
+    local target = workspace_slot_target(slot)
+    if target and target ~= active.id then
+        hl.dispatch(hl.dsp.focus({ workspace = target, on_current_monitor = true }))
+    end
+end
+
+function move_window_to_workspace_slot(slot)
+    local active = hl.get_active_workspace()
+    if not active or not hl.get_active_window() then
+        return
+    end
+    local target = workspace_slot_target(slot)
+    if target and target ~= active.id then
+        hl.dispatch(hl.dsp.window.move({ workspace = target }))
+    end
+end
+
 for i = 1, 10 do
     local key = i % 10 -- 10 maps to key 0
-    hl.bind("ALT + " .. key, hl.dsp.focus({ workspace = i }))
-    hl.bind("ALT + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
+    hl.bind("ALT + " .. key, function() focus_workspace_slot(i) end)
+    hl.bind("ALT + SHIFT + " .. key, function() move_window_to_workspace_slot(i) end)
 end
 
 -- Vim-style directional focus/move between windows (J/K = down/up) ---------
