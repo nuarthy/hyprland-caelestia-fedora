@@ -88,8 +88,9 @@ The installer:
 - **Touchscreen gestures:** `~/.config/caelestia/hypr-gestures.sh` (uses `lisgd`;
   auto-detects the focused output and touchscreen device).
 - **Caelestia shell patches:** no shadow around drawer windows, icon-button fill
-  override, and dynamic workspace indicators/scroll with one trailing empty
-  workspace.
+  override, dynamic workspace indicators/scroll with one trailing empty
+  workspace, single Bluetooth status icon, and hover-to-open notification
+  sidebar from the top-right edge (hovering the top edge still opens the dashboard).
 
 ## Adjust after installing
 

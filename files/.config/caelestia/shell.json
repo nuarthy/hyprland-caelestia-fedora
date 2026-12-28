@@ -111,5 +111,10 @@
         "toasts": {
             "chargingChanged": false
         }
+    },
+    "sidebar": {
+        "enabled": true,
+        "showOnHover": true,
+        "minHoverThreshold": 80
     }
 }
