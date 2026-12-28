@@ -188,25 +188,33 @@ hl.bind("ALT + SHIFT + K", hl.dsp.window.move({ direction = "up" }), repeating)
 -- last used one. On the empty workspace, going right stops instead of creating
 -- another; once a window is placed there it becomes used and the next empty
 -- workspace is available again.
-function cycle_workspace(direction)
+function cycle_workspace_target(direction)
     local active = hl.get_active_workspace()
     if not active then
-        return
+        return nil
     end
+
     local current = active.id or 1
     local ids = {}
     local max_used = nil
+    local occupied = {}
+
     for _, ws in ipairs(hl.get_workspaces()) do
-        if not ws.special and ws.id and (not active.monitor or not ws.monitor or ws.monitor == active.monitor) then
-            ids[#ids + 1] = ws.id
-            if (ws.windows or 0) > 0 and (not max_used or ws.id > max_used) then
-                max_used = ws.id
+        if not ws.special and ws.id then
+            -- Workspace IDs are global in Hyprland; track IDs on every monitor
+            -- so a new empty workspace never collides with another monitor.
+            occupied[ws.id] = true
+            if not active.monitor or not ws.monitor or ws.monitor == active.monitor then
+                ids[#ids + 1] = ws.id
+                if (ws.windows or 0) > 0 and (not max_used or ws.id > max_used) then
+                    max_used = ws.id
+                end
             end
         end
     end
     table.sort(ids)
     if #ids == 0 then
-        return
+        return current
     end
 
     local target = nil
@@ -219,7 +227,11 @@ function cycle_workspace(direction)
         end
         if not target then
             if max_used and current == max_used then
-                target = max_used + 1
+                local next_id = max_used + 1
+                while occupied[next_id] do
+                    next_id = next_id + 1
+                end
+                target = next_id
             else
                 target = current
             end
@@ -236,14 +248,38 @@ function cycle_workspace(direction)
         end
     end
 
-    if target ~= current then
-        hl.dispatch(hl.dsp.focus({ workspace = target }))
+    return target
+end
+
+function cycle_workspace(direction)
+    local active = hl.get_active_workspace()
+    if not active then
+        return
+    end
+    local current = active.id or 1
+    local target = cycle_workspace_target(direction)
+    if target and target ~= current then
+        -- on_current_monitor keeps the empty/new workspace on this monitor.
+        hl.dispatch(hl.dsp.focus({ workspace = target, on_current_monitor = true }))
     end
 end
+
+function move_window_workspace(direction)
+    local active = hl.get_active_workspace()
+    if not active then
+        return
+    end
+    local current = active.id or 1
+    local target = cycle_workspace_target(direction)
+    if target and target ~= current and hl.get_active_window() then
+        hl.dispatch(hl.dsp.window.move({ workspace = target }))
+    end
+end
+
 hl.bind("ALT + CTRL + H", function() cycle_workspace(-1) end, repeating)
 hl.bind("ALT + CTRL + L", function() cycle_workspace(1) end, repeating)
-hl.bind("ALT + SHIFT + CTRL + H", hl.dsp.window.move({ workspace = "-1" }), repeating)
-hl.bind("ALT + SHIFT + CTRL + L", hl.dsp.window.move({ workspace = "+1" }), repeating)
+hl.bind("ALT + SHIFT + CTRL + H", function() move_window_workspace(-1) end, repeating)
+hl.bind("ALT + SHIFT + CTRL + L", function() move_window_workspace(1) end, repeating)
 
 -- Dwindle helpers --------------------------------------------------------
 local function resize_active(px, py)

@@ -31,6 +31,8 @@ StyledClippingRect {
         const allMonitors = !Config.bar.workspaces.perMonitor;
         const ignoredTags = GlobalConfig.bar.workspaces.ignoredTags;
         const isUsed = w => w.toplevels.values.some(t => !Hypr.isToplevelIgnored(t, ignoredTags));
+        // Workspace IDs are global in Hyprland: reserve an ID not used by any monitor.
+        const occupied = new Set(Hypr.workspaces.values.filter(w => w.id > 0).map(w => w.id));
         const workspaces = Hypr.workspaces.values.filter(w => w.id > 0 && (allMonitors || w.monitor === root.monitor) && (w.id === activeWsId || isUsed(w)));
         const used = workspaces.filter(isUsed);
         const ids = workspaces.map(w => w.id).sort((a, b) => a - b);
@@ -42,8 +44,12 @@ StyledClippingRect {
         // If we are already on that empty workspace, don't add another one.
         const maxRealId = ids.length > 0 ? ids[ids.length - 1] : activeWsId;
         const trailingIsUsed = used.some(w => w.id === maxRealId);
-        if (trailingIsUsed || used.length === 0)
-            ids.push(Math.max(activeWsId, maxRealId) + 1);
+        if (trailingIsUsed || used.length === 0) {
+            let nextId = Math.max(activeWsId, maxRealId) + 1;
+            while (occupied.has(nextId))
+                nextId++;
+            ids.push(nextId);
+        }
 
         const end = CUtils.clamp(currentIdx + 1, Math.min(shown, ids.length), ids.length);
         const start = Math.max(0, end - shown);

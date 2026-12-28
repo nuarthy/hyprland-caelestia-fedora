@@ -46,7 +46,8 @@
             "activeTrail": true,
             "showWindows": false,
             "showUnoccupied": false,
-            "shown": 10
+            "shown": 10,
+            "perMonitor": true
         }
     },
     "general": {
