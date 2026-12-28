@@ -434,6 +434,16 @@ hl.bind("SUPER + SHIFT + CTRL + Right", move_window_to_monitor("r"))
 
 -- Hyprspace workspace overview plugin (KZDKM/Hyprspace)
 hl.plugin.load(home .. "/.local/share/hyprspace/Hyprspace.so")
+hl.config({
+    plugin = {
+        overview = {
+            -- Only show real workspaces (no synthetic new/gap placeholders
+            -- without a Caelestia bar).
+            showNewWorkspace = 0,
+            showEmptyWorkspace = 0,
+        },
+    },
+})
 hl.bind("ALT + G", function()
     hl.plugin.overview.toggle()
 end, { description = "Toggle Hyprspace overview" })

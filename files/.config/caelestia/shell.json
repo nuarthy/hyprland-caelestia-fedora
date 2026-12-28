@@ -106,5 +106,10 @@
         "weatherLocation": "Kedungkandang",
         "weatherUnits": "Celsius",
         "sensorUnits": "Celsius"
+    },
+    "utilities": {
+        "toasts": {
+            "chargingChanged": false
+        }
     }
 }

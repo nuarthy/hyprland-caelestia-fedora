@@ -54,7 +54,9 @@ The installer:
   next workspace on demand. The Caelestia bar workspace scroll is patched the
   same way, and each bar dynamically shows one extra empty workspace after its
   monitor's last used one.
-- **Overview:** `Alt+G` toggles **Hyprspace**.
+- **Overview:** `Alt+G` toggles **Hyprspace**, configured to show only real
+  workspaces (`showNewWorkspace = 0`, `showEmptyWorkspace = 0`) so no synthetic
+  empty workspace without a Caelestia bar appears.
 - **Launcher/shell:** `Super+Space` Caelestia launcher, `Super+Comma` Nexus,
   `Super+X` session, `Super+L` lock, `Super+Shift+C` theme toggle,
   `Super+Alt+Ctrl+W` wallpaper picker.
