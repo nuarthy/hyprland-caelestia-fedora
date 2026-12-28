@@ -1,0 +1,18 @@
+diff --git a/src/Input.cpp b/src/Input.cpp
+index f4060a4..937cb2b 100644
+--- a/src/Input.cpp
++++ b/src/Input.cpp
+@@ -69,6 +69,13 @@ bool CHyprspaceWidget::buttonEvent(bool pressed, Vector2D coords) {
+             if (config.exitOnSwitch->value() && active) hide();
+         }
+         updateLayout();
++        // Dropping a window into a new/non-active workspace doesn't switch the
++        // active workspace, so explicitly repaint the overview strip to show
++        // the new trailing empty workspace immediately.
++        if (const auto owner = getOwner()) {
++            g_pHyprRenderer->damageMonitor(owner);
++            owner->scheduleFrame();
++        }
+     }
+     // click workspace to change to workspace and exit overview
+     else if (targetWorkspace && !pressed) {

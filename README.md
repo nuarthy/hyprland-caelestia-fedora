@@ -59,7 +59,9 @@ The installer:
   workspace becomes available. `Alt+Shift+Ctrl+H/L` move the active window and
   create the next workspace on demand. The Caelestia bar workspace scroll and
   indicators follow the same ranges and show one extra empty workspace after
-  each monitor's last used one.
+  each monitor's last used one. If a workspace at the range maximum is filled
+  while lower slots are free, the top workspaces shift down so the maximum
+  stays available as the trailing empty workspace.
 - **Overview:** `Alt+G` toggles **Hyprspace**, configured to show one trailing
   empty workspace per monitor within its fixed range (capped at 5/10, no
   in-between placeholders), matching the Caelestia bars.
