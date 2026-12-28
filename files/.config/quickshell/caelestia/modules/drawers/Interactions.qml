@@ -22,6 +22,7 @@ CustomMouseArea {
     property bool dashboardShortcutActive
     property bool osdShortcutActive
     property bool utilitiesShortcutActive
+    property bool hotCornerActive
 
     function withinPanelHeight(panel: Item, x: real, y: real): bool {
         const panelY = root.borderThickness + panel.y;
@@ -66,6 +67,8 @@ CustomMouseArea {
     onPressed: event => dragStart = Qt.point(event.x, event.y)
     onContainsMouseChanged: {
         if (!containsMouse) {
+            hotCornerActive = false;
+
             // Only hide if not activated by shortcut
             if (!osdShortcutActive) {
                 screenState.osd = false;
@@ -99,6 +102,14 @@ CustomMouseArea {
         const y = event.y;
         const dragX = x - dragStart.x;
         const dragY = y - dragStart.y;
+
+        // Top-left hot corner -> toggle Hyprspace overview (once per entry).
+        const inHotCorner = x <= 10 && y <= 10;
+        if (inHotCorner !== hotCornerActive) {
+            hotCornerActive = inHotCorner;
+            if (inHotCorner)
+                Quickshell.execDetached(["hyprctl", "eval", "hl.plugin.overview.toggle()"]);
+        }
 
         if (fullscreen) {
             root.panels.osd.hovered = inRightPanel(panels.osdWrapper, x, y);
