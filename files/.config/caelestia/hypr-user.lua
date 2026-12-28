@@ -493,9 +493,9 @@ hl.config({
         overview = {
             -- 75% of the default 250px top overview panel height.
             panelHeight = 188,
-            -- Only show real workspaces (no synthetic new/gap placeholders
-            -- without a Caelestia bar).
-            showNewWorkspace = 0,
+            -- Show one trailing empty workspace (range-aware plugin patch,
+            -- max 5/10) but no in-between placeholder workspaces.
+            showNewWorkspace = 1,
             showEmptyWorkspace = 0,
         },
     },

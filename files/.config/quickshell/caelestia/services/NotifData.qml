@@ -223,6 +223,14 @@ QtObject {
     }
 
     function openApp(): void {
+        popup = false;
+
+        // Prefer the notification's default action: apps like Discord use it
+        // to navigate straight to the referenced message/channel.
+        const defaultAction = actions.find(a => String(a?.identifier ?? "").toLowerCase() === "default");
+        if (defaultAction && typeof defaultAction.invoke === "function")
+            defaultAction.invoke();
+
         const entry = (desktopEntry ? DesktopEntries.byId(desktopEntry) : null) || DesktopEntries.heuristicLookup(appName || appIcon || "");
         const norm = s => String(s ?? "").toLowerCase().replace(/\.desktop$/, "").replace(/[^a-z0-9]/g, "");
         const rawKeys = [desktopEntry, appName, appIcon];
@@ -256,7 +264,6 @@ QtObject {
             }
         }
 
-        popup = false;
         if (match) {
             const address = match.address.startsWith("0x") ? match.address : `0x${match.address}`;
             Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ window = "address:${address}" })` : `focuswindow address:${address}`);
@@ -274,7 +281,7 @@ QtObject {
             return;
         }
 
-        if (actions.length === 1)
+        if (!defaultAction && actions.length === 1 && typeof actions[0]?.invoke === "function")
             actions[0].invoke();
     }
 

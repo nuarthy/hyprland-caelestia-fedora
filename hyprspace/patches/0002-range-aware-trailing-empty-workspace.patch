@@ -1,0 +1,64 @@
+--- a/src/Render.cpp
++++ b/src/Render.cpp
+@@ -9,6 +9,7 @@
+ #include <hyprland/src/render/pass/SurfacePassElement.hpp>
+ #include <hyprland/src/render/pass/RendererHintsPassElement.hpp>
+ #include <hyprland/src/state/WorkspaceState.hpp>
++#include <hyprland/src/state/MonitorState.hpp>
+ #include <hyprland/src/desktop/state/WindowState.hpp>
+ #include <hyprlang.hpp>
+ #include <hyprutils/utils/ScopeGuard.hpp>
+@@ -278,11 +279,49 @@
+         }
+     }
+ 
+-    // add a new empty workspace at last
++    // add one trailing empty workspace within this monitor's fixed range,
++    // matching the Caelestia bar (main monitor 1-5, secondary 6-10).
+     if (config.showNewWorkspace->value()) {
+-        while (findNumberedWorkspace(static_cast<Workspace::WorkspaceIDContainer>(highestID)) != nullptr)
+-            highestID++;
+-        workspaces.push_back({.special = false, .numbered = static_cast<Workspace::WorkspaceIDContainer>(highestID)});
++        const auto monitorCount = State::monitorState()->monitors().size();
++        const bool isMainMonitor = monitorCount <= 1 || owner->m_position.x == 0;
++        const int rangeStart = isMainMonitor ? 1 : 6;
++        const int rangeEnd = isMainMonitor ? 5 : 10;
++
++        int maxID = 0;
++        bool maxUsed = false;
++        bool anyUsed = false;
++        for (auto& ws : State::workspaceState()->workspaces()) {
++            if (!ws || !ws->m_monitor || ws->m_monitor->m_id != ownerID)
++                continue;
++            const auto id = ws->numberedID();
++            if (!id)
++                continue;
++            const int wsID = static_cast<int>(*id);
++            if (wsID < rangeStart || wsID > rangeEnd)
++                continue;
++            const bool used = ws->getWindowCount() > 0;
++            anyUsed = anyUsed || used;
++            if (wsID > maxID) {
++                maxID = wsID;
++                maxUsed = used;
++            }
++        }
++
++        int activeID = 0;
++        if (owner->m_activeWorkspace) {
++            if (const auto activeWsID = owner->m_activeWorkspace->numberedID())
++                activeID = static_cast<int>(*activeWsID);
++        }
++
++        // Mirror the bar: only add the trailing workspace if the last one is
++        // in use (or none are used yet), and never past rangeEnd.
++        if (maxID > 0 && (maxUsed || !anyUsed)) {
++            int nextID = std::max(activeID, maxID) + 1;
++            while (nextID <= rangeEnd && findNumberedWorkspace(static_cast<Workspace::WorkspaceIDContainer>(nextID)) != nullptr)
++                nextID++;
++            if (nextID <= rangeEnd)
++                workspaces.push_back({.special = false, .numbered = static_cast<Workspace::WorkspaceIDContainer>(nextID)});
++        }
+     }
+ 
+     std::sort(workspaces.begin(), workspaces.end(), [](const SOverviewWorkspace& a, const SOverviewWorkspace& b) {
