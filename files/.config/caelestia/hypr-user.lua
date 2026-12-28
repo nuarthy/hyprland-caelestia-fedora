@@ -474,6 +474,8 @@ hl.plugin.load(home .. "/.local/share/hyprspace/Hyprspace.so")
 hl.config({
     plugin = {
         overview = {
+            -- 75% of the default 250px top overview panel height.
+            panelHeight = 188,
             -- Only show real workspaces (no synthetic new/gap placeholders
             -- without a Caelestia bar).
             showNewWorkspace = 0,
