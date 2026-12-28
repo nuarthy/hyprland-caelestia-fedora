@@ -48,15 +48,18 @@ The installer:
   `Alt+Shift+H/L` moves the active window within its workspace; at the monitor's
   left/right edge it moves the window to the previous/next workspace of the same
   monitor (directional fallback to other monitors is disabled).
-- **Workspaces (per monitor):** `Alt+Ctrl+H/L` cycle existing workspaces on the
-  current monitor, plus **one** empty workspace after its last used one. New
-  empty workspace IDs are allocated globally free so cycling on one monitor
-  never jumps to another monitor. Going right again on that empty workspace
-  stops instead of creating more; once it has a window, the next empty workspace
-  becomes available. `Alt+Shift+Ctrl+H/L` move the active window and create the
-  next workspace on demand. The Caelestia bar workspace scroll is patched the
-  same way, and each bar dynamically shows one extra empty workspace after its
-  monitor's last used one.
+- **Workspaces (fixed per-monitor ranges):** the main monitor owns workspaces
+  `1-5` and the secondary monitor owns `6-10`; `Alt+1..0` and `Alt+Shift+1..0`
+  focus/move to those fixed workspace IDs. Hyprland workspace rules bind each
+  ID to its monitor so shortcuts never jump to the other display. Workspaces
+  stay dynamic (empty ones disappear, max 10 total) and are never created past
+  `10`. `Alt+Ctrl+H/L` cycle existing workspaces on the current monitor, plus
+  **one** empty workspace after its last used one within its range; going right
+  again on that empty workspace stops, and once it has a window the next empty
+  workspace becomes available. `Alt+Shift+Ctrl+H/L` move the active window and
+  create the next workspace on demand. The Caelestia bar workspace scroll and
+  indicators follow the same ranges and show one extra empty workspace after
+  each monitor's last used one.
 - **Overview:** `Alt+G` toggles **Hyprspace**, configured to show only real
   workspaces (`showNewWorkspace = 0`, `showEmptyWorkspace = 0`) so no synthetic
   empty workspace without a Caelestia bar appears.

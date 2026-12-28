@@ -12,6 +12,11 @@ local function wsaction(action, range, i)
         local slot  = (id - 1) % 10 + 1
         local z     = range == "group" and ((i - 1) * 10 + slot) or (math.floor((id - 1) / 10) * 10 + i)
 
+        -- Workspaces are capped at 1-10 (main 1-5, secondary 6-10).
+        if z > 10 then
+            return
+        end
+
         if action == "move" then
             return hl.dispatch(hl.dsp.window.move({ workspace = z }))
         elseif action == "move_silent" then

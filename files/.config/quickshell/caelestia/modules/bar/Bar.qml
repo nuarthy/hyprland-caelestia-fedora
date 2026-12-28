@@ -84,9 +84,13 @@ ColumnLayout {
             if (specialWs?.length > 0)
                 Hypr.dispatch(Hypr.usingLua ? `hl.dsp.workspace.toggle_special("${specialWs.slice(8)}")` : `togglespecialworkspace ${specialWs.slice(8)}`);
             else {
+                const monitors = Hypr.monitors.values;
+                const isMain = monitors.length <= 1 || (mon?.x ?? 0) === 0;
+                const rangeStart = isMain ? 1 : 6;
+                const rangeEnd = isMain ? 5 : 10;
                 const allWs = Hypr.workspaces.values.filter(w => !w.name.startsWith("special:") && w.id > 0);
                 const occupied = new Set(allWs.map(w => w.id));
-                const workspaces = allWs.filter(w => !mon || w.monitor === mon);
+                const workspaces = allWs.filter(w => w.id >= rangeStart && w.id <= rangeEnd && (!mon || w.monitor === mon));
                 const ids = workspaces.map(w => w.id).sort((a, b) => a - b);
                 const used = workspaces.filter(w => (w.lastIpcObject?.windows ?? 0) > 0).map(w => w.id);
                 const maxUsed = used.length > 0 ? Math.max(...used) : 0;
@@ -98,15 +102,16 @@ ColumnLayout {
                     const nextExisting = ids.find(id => id > cur);
                     if (nextExisting !== undefined)
                         target = nextExisting;
-                    else if (maxUsed > 0 && cur === maxUsed) {
+                    else if (maxUsed > 0 && cur === maxUsed && maxUsed < rangeEnd) {
                         let nextId = maxUsed + 1;
-                        while (occupied.has(nextId))
+                        while (occupied.has(nextId) && nextId <= rangeEnd)
                             nextId++;
-                        target = nextId;
+                        if (nextId <= rangeEnd)
+                            target = nextId;
                     }
                 }
                 if (target !== cur)
-                    Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ workspace = ${target}, on_current_monitor = true })` : `workspace ${target}`);
+                    Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ workspace = ${target} })` : `workspace ${target}`);
             }
         } else if (y < screen.height / 2 && Config.bar.scrollActions.volume) {
             // Volume scroll on top half

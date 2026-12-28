@@ -175,68 +175,45 @@ local function cycle_same_app(forward)
     end
 end
 
--- Workspace digits: per-monitor slots (Alt+1..9 -> slot 1..9, Alt+0 -> slot 10)
--- Hyprland workspace IDs are global, so the same ID can belong to another
--- monitor. Digit shortcuts count workspace slots on the active monitor instead.
-local function monitor_workspace_state(monitor)
-    local ids = {}
-    local occupied = {}
-    for _, ws in ipairs(hl.get_workspaces()) do
-        if not ws.special and ws.id then
-            occupied[ws.id] = true
-            if not monitor or not ws.monitor or ws.monitor == monitor then
-                ids[#ids + 1] = ws.id
+-- Workspace ranges: the main monitor (at layout origin x=0) owns 1-5, the
+-- secondary monitor owns 6-10. Dynamic: empty workspaces still disappear, and
+-- nothing can be created beyond workspace 10.
+local function monitor_workspace_range(monitor)
+    if not monitor then
+        return nil, nil
+    end
+    local monitors = hl.get_monitors()
+    -- With only one connected display, treat it as the main monitor.
+    if #monitors <= 1 or (monitor.x or 0) == 0 then
+        return 1, 5
+    end
+    return 6, 10
+end
+
+-- Bind workspace IDs to their monitor so focusing/creating/moving never
+-- lands on the wrong monitor. Re-run on layout changes so ranges follow the
+-- main display even if monitor IDs are reassigned.
+local function register_workspace_ranges()
+    for _, mon in ipairs(hl.get_monitors()) do
+        local min_id, max_id = monitor_workspace_range(mon)
+        if min_id then
+            for id = min_id, max_id do
+                hl.workspace_rule({ workspace = tostring(id), monitor = mon.name })
             end
         end
     end
-    table.sort(ids)
-    return ids, occupied
 end
+register_workspace_ranges()
+hl.on("monitor.added", register_workspace_ranges)
+hl.on("monitor.removed", register_workspace_ranges)
+hl.on("monitor.layout_changed", register_workspace_ranges)
 
-function workspace_slot_target(slot)
-    local active = hl.get_active_workspace()
-    if not active then
-        return nil
-    end
-    local ids, occupied = monitor_workspace_state(active.monitor)
-    if slot <= #ids then
-        return ids[slot]
-    end
-    -- Slot doesn't exist yet on this monitor: use the next globally free ID so
-    -- we never jump to a workspace belonging to another monitor.
-    local next_id = (#ids > 0) and (ids[#ids] + 1) or 1
-    while occupied[next_id] do
-        next_id = next_id + 1
-    end
-    return next_id
-end
-
-function focus_workspace_slot(slot)
-    local active = hl.get_active_workspace()
-    if not active then
-        return
-    end
-    local target = workspace_slot_target(slot)
-    if target and target ~= active.id then
-        hl.dispatch(hl.dsp.focus({ workspace = target, on_current_monitor = true }))
-    end
-end
-
-function move_window_to_workspace_slot(slot)
-    local active = hl.get_active_workspace()
-    if not active or not hl.get_active_window() then
-        return
-    end
-    local target = workspace_slot_target(slot)
-    if target and target ~= active.id then
-        hl.dispatch(hl.dsp.window.move({ workspace = target }))
-    end
-end
-
+-- Workspace digits: Alt+1..9 -> workspace 1..9, Alt+0 -> workspace 10.
+-- 1-5 live on the main monitor, 6-10 on the secondary monitor.
 for i = 1, 10 do
     local key = i % 10 -- 10 maps to key 0
-    hl.bind("ALT + " .. key, function() focus_workspace_slot(i) end)
-    hl.bind("ALT + SHIFT + " .. key, function() move_window_to_workspace_slot(i) end)
+    hl.bind("ALT + " .. key, hl.dsp.focus({ workspace = i }))
+    hl.bind("ALT + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
 end
 
 -- Vim-style directional focus/move between windows (J/K = down/up) ---------
@@ -245,10 +222,8 @@ hl.bind("ALT + K", hl.dsp.focus({ direction = "up" }), repeating)
 hl.bind("ALT + SHIFT + J", hl.dsp.window.move({ direction = "down" }), repeating)
 hl.bind("ALT + SHIFT + K", hl.dsp.window.move({ direction = "up" }), repeating)
 
--- Workspaces: cycle existing workspaces, plus ONE empty workspace after the
--- last used one. On the empty workspace, going right stops instead of creating
--- another; once a window is placed there it becomes used and the next empty
--- workspace is available again.
+-- Workspaces: cycle existing workspaces within this monitor's range, plus ONE
+-- empty workspace after the last used one (never beyond the range maximum).
 function cycle_workspace_target(direction)
     local active = hl.get_active_workspace()
     if not active then
@@ -256,15 +231,15 @@ function cycle_workspace_target(direction)
     end
 
     local current = active.id or 1
+    local min_id, max_id = monitor_workspace_range(active.monitor)
+    if not min_id then
+        return current
+    end
+
     local ids = {}
     local max_used = nil
-    local occupied = {}
-
     for _, ws in ipairs(hl.get_workspaces()) do
-        if not ws.special and ws.id then
-            -- Workspace IDs are global in Hyprland; track IDs on every monitor
-            -- so a new empty workspace never collides with another monitor.
-            occupied[ws.id] = true
+        if not ws.special and ws.id and ws.id >= min_id and ws.id <= max_id then
             if not active.monitor or not ws.monitor or ws.monitor == active.monitor then
                 ids[#ids + 1] = ws.id
                 if (ws.windows or 0) > 0 and (not max_used or ws.id > max_used) then
@@ -278,38 +253,24 @@ function cycle_workspace_target(direction)
         return current
     end
 
-    local target = nil
     if direction > 0 then
         for _, id in ipairs(ids) do
             if id > current then
-                target = id
-                break
+                return id
             end
         end
-        if not target then
-            if max_used and current == max_used then
-                local next_id = max_used + 1
-                while occupied[next_id] do
-                    next_id = next_id + 1
-                end
-                target = next_id
-            else
-                target = current
-            end
+        if max_used and current == max_used and max_used < max_id then
+            return max_used + 1
         end
+        return current
     else
         for i = #ids, 1, -1 do
             if ids[i] < current then
-                target = ids[i]
-                break
+                return ids[i]
             end
         end
-        if not target then
-            target = math.min(current, ids[1])
-        end
+        return math.max(current, min_id)
     end
-
-    return target
 end
 
 function cycle_workspace(direction)
@@ -320,8 +281,7 @@ function cycle_workspace(direction)
     local current = active.id or 1
     local target = cycle_workspace_target(direction)
     if target and target ~= current then
-        -- on_current_monitor keeps the empty/new workspace on this monitor.
-        hl.dispatch(hl.dsp.focus({ workspace = target, on_current_monitor = true }))
+        hl.dispatch(hl.dsp.focus({ workspace = target }))
     end
 end
 

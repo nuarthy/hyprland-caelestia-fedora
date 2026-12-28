@@ -85,17 +85,18 @@ for i = 1, 10 do
     create_bind(extend_keybind(vars.kbMoveWinToWsSilent, key), fn.wsaction("move_silent", "", i))
 end
 
--- Go to workspace -1/+1
-create_bind(vars.kbPrevWs, hl.dsp.focus({ workspace = "-1" }), repeating_unless_mouse)
-create_bind(vars.kbNextWs, hl.dsp.focus({ workspace = "+1" }), repeating_unless_mouse)
+-- Go to previous/next workspace within the active monitor's fixed range
+create_bind(vars.kbPrevWs, function() cycle_workspace(-1) end, repeating_unless_mouse)
+create_bind(vars.kbNextWs, function() cycle_workspace(1) end, repeating_unless_mouse)
 
--- Go to workspace group -1/+1
-create_bind(vars.kbPrevWsGroup, hl.dsp.focus({ workspace = "-10" }), repeating_unless_mouse)
-create_bind(vars.kbNextWsGroup, hl.dsp.focus({ workspace = "+10" }), repeating_unless_mouse)
+-- Workspace groups no longer exist beyond the fixed 1-10 ranges; keep these
+-- bindings range-aware instead of creating workspaces above 10.
+create_bind(vars.kbPrevWsGroup, function() cycle_workspace(-1) end, repeating_unless_mouse)
+create_bind(vars.kbNextWsGroup, function() cycle_workspace(1) end, repeating_unless_mouse)
 
--- Move window to workspace -1/+1
-create_bind(vars.kbMoveWinToWsNext, hl.dsp.window.move({ workspace = "+1" }), repeating_unless_mouse)
-create_bind(vars.kbMoveWinToWsPrev, hl.dsp.window.move({ workspace = "-1" }), repeating_unless_mouse)
+-- Move window to previous/next workspace within the active monitor's range
+create_bind(vars.kbMoveWinToWsNext, function() move_window_workspace(1) end, repeating_unless_mouse)
+create_bind(vars.kbMoveWinToWsPrev, function() move_window_workspace(-1) end, repeating_unless_mouse)
 
 -- Move window to/from special workspace
 create_bind(vars.kbMoveWinToWsSpecial, hl.dsp.window.move({ workspace = "special:special" }))

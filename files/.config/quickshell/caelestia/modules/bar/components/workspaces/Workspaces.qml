@@ -31,24 +31,29 @@ StyledClippingRect {
         const allMonitors = !Config.bar.workspaces.perMonitor;
         const ignoredTags = GlobalConfig.bar.workspaces.ignoredTags;
         const isUsed = w => w.toplevels.values.some(t => !Hypr.isToplevelIgnored(t, ignoredTags));
-        // Workspace IDs are global in Hyprland: reserve an ID not used by any monitor.
+        // Main monitor (layout origin x=0) owns workspaces 1-5; secondary owns 6-10.
+        const monitors = Hypr.monitors.values;
+        const isMain = monitors.length <= 1 || (root.monitor?.x ?? 0) === 0;
+        const rangeStart = isMain ? 1 : 6;
+        const rangeEnd = isMain ? 5 : 10;
         const occupied = new Set(Hypr.workspaces.values.filter(w => w.id > 0).map(w => w.id));
-        const workspaces = Hypr.workspaces.values.filter(w => w.id > 0 && (allMonitors || w.monitor === root.monitor) && (w.id === activeWsId || isUsed(w)));
+        const workspaces = Hypr.workspaces.values.filter(w => w.id >= rangeStart && w.id <= rangeEnd && (allMonitors || w.monitor === root.monitor) && (w.id === activeWsId || isUsed(w)));
         const used = workspaces.filter(isUsed);
         const ids = workspaces.map(w => w.id).sort((a, b) => a - b);
         const currentIdx = ids.indexOf(activeWsId);
         if (currentIdx < 0)
             return [];
 
-        // Always reserve one empty workspace after the last used/active one.
-        // If we are already on that empty workspace, don't add another one.
+        // Always reserve one empty workspace after the last used/active one,
+        // but never past this monitor's range maximum.
         const maxRealId = ids.length > 0 ? ids[ids.length - 1] : activeWsId;
         const trailingIsUsed = used.some(w => w.id === maxRealId);
         if (trailingIsUsed || used.length === 0) {
             let nextId = Math.max(activeWsId, maxRealId) + 1;
             while (occupied.has(nextId))
                 nextId++;
-            ids.push(nextId);
+            if (nextId <= rangeEnd)
+                ids.push(nextId);
         }
 
         const end = CUtils.clamp(currentIdx + 1, Math.min(shown, ids.length), ids.length);
@@ -150,8 +155,8 @@ StyledClippingRect {
             }
         }
 
-        // Gap markers are intentionally disabled: workspace IDs are globally
-        // sparse now (per-monitor slots), so numeric ID gaps are not visual gaps.
+        // Gap markers are intentionally disabled: each monitor has its own
+        // fixed workspace range, so numeric ID gaps are not visual gaps.
 
         Loader {
             asynchronous: true
