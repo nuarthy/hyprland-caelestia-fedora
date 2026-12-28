@@ -137,7 +137,8 @@ CustomMouseArea {
             if (Config.sidebar.showOnHover) {
                 const sidebarTriggerWidth = Math.max(panels.sidebar.implicitWidth || 0, panels.notifications.width || 0, 200);
                 const sidebarTriggerY = Math.max(Config.sidebar.minHoverThreshold, panels.notifications.y + panels.notifications.height + borderThickness);
-                const showSidebarHover = x > width - sidebarTriggerWidth && y <= sidebarTriggerY;
+                const overNotifications = panels.notifications.height > 0 && inRightPanel(panels.notifications, x, y);
+                const showSidebarHover = !overNotifications && x > width - sidebarTriggerWidth && y <= sidebarTriggerY;
                 if (showSidebarHover && !screenState.sidebar)
                     screenState.sidebar = true;
             }
@@ -183,7 +184,8 @@ CustomMouseArea {
             if (Config.sidebar.showOnHover && !pressed) {
                 const sidebarTriggerWidth = Math.max(panels.sidebar.implicitWidth || 0, panels.notifications.width || 0, 200);
                 const sidebarTriggerY = Math.max(Config.sidebar.minHoverThreshold, panels.notifications.y + panels.notifications.height + borderThickness);
-                const showSidebarHover = x > width - sidebarTriggerWidth && y <= sidebarTriggerY;
+                const overNotifications = panels.notifications.height > 0 && inRightPanel(panels.notifications, x, y);
+                const showSidebarHover = !overNotifications && x > width - sidebarTriggerWidth && y <= sidebarTriggerY;
                 if (showSidebarHover && !screenState.sidebar) {
                     screenState.sidebar = true;
                 } else {
