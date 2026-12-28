@@ -61,10 +61,16 @@ if ! git -C "$src_dir" cat-file -e "${HYPRSPACE_REF}^{commit}" 2>/dev/null; then
 fi
 
 if git -C "$src_dir" cat-file -e "${HYPRSPACE_REF}^{commit}" 2>/dev/null; then
-    git -C "$src_dir" checkout --detach "$HYPRSPACE_REF" >/dev/null 2>&1 || die "Could not check out $HYPRSPACE_REF"
+    git -C "$src_dir" checkout -f --detach "$HYPRSPACE_REF" >/dev/null 2>&1 || die "Could not check out $HYPRSPACE_REF"
 else
     echo "warning: could not resolve $HYPRSPACE_REF; building current HEAD" >&2
 fi
+
+for patch_file in "$repo_root"/hyprspace/patches/*.patch; do
+    [ -f "$patch_file" ] || continue
+    echo "==> Applying $(basename "$patch_file")"
+    git -C "$src_dir" apply "$patch_file" || die "Could not apply $(basename "$patch_file")"
+done
 
 echo "==> Building Hyprspace.so"
 make -C "$src_dir" clean >/dev/null 2>&1 || true

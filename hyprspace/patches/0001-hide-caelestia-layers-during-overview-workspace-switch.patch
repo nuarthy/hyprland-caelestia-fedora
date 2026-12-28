@@ -1,0 +1,60 @@
+diff --git a/src/Overview.cpp b/src/Overview.cpp
+index 6872b06..27ddd8f 100644
+--- a/src/Overview.cpp
++++ b/src/Overview.cpp
+@@ -52,17 +52,17 @@ void CHyprspaceWidget::show() {
+ 
+     // hide top and overlay layers
+     // FIXME: ensure input is disabled for hidden layers
+-    if (oLayerAlpha.empty() && config.hideRealLayers->value()) {
+-        for (auto& ls : owner->m_layerSurfaceLayers[2]) {
+-            //ls->startAnimation(false);
+-            oLayerAlpha.emplace_back(std::make_tuple(ls.lock(), ls->alpha()[Desktop::View::LS_ALPHA_FADE]->goal()));
+-            *ls->alpha()[Desktop::View::LS_ALPHA_FADE] = 0.f;
+-        }
+-        for (auto& ls : owner->m_layerSurfaceLayers[3]) {
+-            //ls->startAnimation(false);
+-            oLayerAlpha.emplace_back(std::make_tuple(ls.lock(), ls->alpha()[Desktop::View::LS_ALPHA_FADE]->goal()));
+-            *ls->alpha()[Desktop::View::LS_ALPHA_FADE] = 0.f;
+-        }
++    if (config.hideRealLayers->value()) {
++        const auto hideLayers = [this](auto& layers) {
++            for (auto& ls : layers) {
++                auto oAlpha = std::find_if(oLayerAlpha.begin(), oLayerAlpha.end(), [&](const auto& tuple) { return std::get<0>(tuple) == ls; });
++                if (oAlpha == oLayerAlpha.end())
++                    oLayerAlpha.emplace_back(std::make_tuple(ls.lock(), ls->alpha()[Desktop::View::LS_ALPHA_FADE]->goal()));
++                *ls->alpha()[Desktop::View::LS_ALPHA_FADE] = 0.f;
++            }
++        };
++        hideLayers(owner->m_layerSurfaceLayers[2]);
++        hideLayers(owner->m_layerSurfaceLayers[3]);
+     }
+ 
+     active = true;
+diff --git a/src/Render.cpp b/src/Render.cpp
+index 24a309d..1a398c5 100644
+--- a/src/Render.cpp
++++ b/src/Render.cpp
+@@ -179,6 +179,22 @@ void CHyprspaceWidget::draw(Render::CRenderContext& ctx) {
+ 
+     if (!owner) return;
+ 
++    // Keep real top/overlay layers (e.g. the Caelestia bar) hidden while the
++    // overview is active. Hyprland's workspace switch animation resets layer
++    // alpha back to 1, so enforce it every frame before layers are rendered.
++    if (active && config.hideRealLayers->value()) {
++        const auto enforceHidden = [this](auto& layers) {
++            for (auto& ls : layers) {
++                auto oAlpha = std::find_if(oLayerAlpha.begin(), oLayerAlpha.end(), [&](const auto& tuple) { return std::get<0>(tuple) == ls; });
++                if (oAlpha == oLayerAlpha.end())
++                    oLayerAlpha.emplace_back(std::make_tuple(ls.lock(), ls->alpha()[Desktop::View::LS_ALPHA_FADE]->goal()));
++                *ls->alpha()[Desktop::View::LS_ALPHA_FADE] = 0.f;
++            }
++        };
++        enforceHidden(owner->m_layerSurfaceLayers[2]);
++        enforceHidden(owner->m_layerSurfaceLayers[3]);
++    }
++
+     // Full-monitor clip in monitor-local coords. Never use default CBox() to "clear" clipBox —
+     // hyprutils::CBox() only sets w/h to 0 and leaves x/y uninitialized, which corrupts scissor state.
+     const CBox monitorClip = {{0, 0}, owner->m_transformedSize};
