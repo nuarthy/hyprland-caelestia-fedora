@@ -50,7 +50,9 @@ The installer:
   Going right again on that empty workspace stops instead of creating more; once
   it has a window, the next empty workspace becomes available.
   `Alt+Shift+Ctrl+H/L` move the active window and create the next workspace on
-  demand. The Caelestia bar workspace scroll is patched to behave the same way.
+  demand. The Caelestia bar workspace scroll is patched to behave the same way,
+  and the left bar dynamically shows one extra empty workspace after the last
+  used one (e.g. one occupied workspace + one empty indicator on a fresh session).
 - **Overview:** `Alt+G` toggles **Hyprspace**.
 - **Launcher/shell:** `Super+Space` Caelestia launcher, `Super+Comma` Nexus,
   `Super+X` session, `Super+L` lock, `Super+Shift+C` theme toggle,
@@ -70,7 +72,8 @@ The installer:
 - **Touchscreen gestures:** `~/.config/caelestia/hypr-gestures.sh` (uses `lisgd`;
   auto-detects the focused output and touchscreen device).
 - **Caelestia shell patches:** no shadow around drawer windows, icon-button fill
-  override, and the one-empty-workspace-ahead bar scroll behavior.
+  override, and dynamic workspace indicators/scroll with one trailing empty
+  workspace.
 
 ## Adjust after installing
 
