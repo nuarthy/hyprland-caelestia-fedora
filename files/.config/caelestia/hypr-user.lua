@@ -290,58 +290,6 @@ function move_window_workspace(direction)
     end
 end
 
--- Keep the range maximum available as the trailing empty workspace after a
--- window moves into it: if the top workspace occupies the range maximum and
--- lower slots are free, shift the top contiguous run down by one.
-local function compact_workspace_ids()
-    for _, mon in ipairs(hl.get_monitors()) do
-        local min_id, max_id = monitor_workspace_range(mon)
-        if min_id then
-            local ws_list = {}
-            local by_id = {}
-            local has_empty = false
-            for _, ws in ipairs(hl.get_workspaces()) do
-                if not ws.special and ws.id and ws.id >= min_id and ws.id <= max_id and ws.monitor and ws.monitor.id == mon.id then
-                    by_id[ws.id] = true
-                    ws_list[#ws_list + 1] = { id = ws.id, windows = ws.windows or 0 }
-                    if (ws.windows or 0) == 0 then
-                        has_empty = true
-                    end
-                end
-            end
-            table.sort(ws_list, function(a, b) return a.id < b.id end)
-            local highest = ws_list[#ws_list]
-            if highest and highest.id == max_id and highest.windows > 0 and not has_empty then
-                local gap = nil
-                for id = max_id - 1, min_id, -1 do
-                    if not by_id[id] then
-                        gap = id
-                        break
-                    end
-                end
-                if gap then
-                    for _, entry in ipairs(ws_list) do
-                        if entry.id > gap then
-                            local target = entry.id - 1
-                            if not by_id[target] then
-                                hl.dispatch(hl.dsp.workspace.change_id({ workspace = entry.id, id = target }))
-                                by_id[entry.id] = nil
-                                by_id[target] = true
-                            end
-                        end
-                    end
-                end
-            end
-        end
-    end
-end
-
-hl.on("workspace.created", compact_workspace_ids)
-hl.on("workspace.removed", compact_workspace_ids)
-hl.on("window.move_to_workspace", compact_workspace_ids)
-hl.on("workspace.move_to_monitor", compact_workspace_ids)
-compact_workspace_ids()
-
 -- Alt+Shift+H/L: move the active window left/right inside the workspace; at
 -- the monitor's left/right edge, move it to the previous/next workspace of the
 -- same monitor instead of jumping to another monitor.
@@ -538,10 +486,8 @@ hl.config({
         overview = {
             -- 75% of the default 250px top overview panel height.
             panelHeight = 188,
-            -- Show one trailing empty workspace (range-aware plugin patch,
-            -- max 5/10) but no in-between placeholder workspaces.
-            showNewWorkspace = 1,
-            showEmptyWorkspace = 0,
+            -- The workspace strip is patched to show the full static range
+            -- for each monitor (1-5 / 6-10, or combined 1-10 on one screen).
         },
     },
 })

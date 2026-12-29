@@ -52,21 +52,16 @@ The installer:
   `1-5` and the secondary monitor owns `6-10`; `Alt+1..0` and `Alt+Shift+1..0`
   focus/move to those fixed workspace IDs. Hyprland workspace rules bind each
   ID to its monitor so shortcuts never jump to the other display. Workspaces
-  stay dynamic (empty ones disappear, max 10 total) and are never created past
-  `10`. `Alt+Ctrl+H/L` cycle existing workspaces on the current monitor, plus
-  **one** empty workspace after its last used one within its range; going right
-  again on that empty workspace stops, and once it has a window the next empty
-  workspace becomes available. `Alt+Shift+Ctrl+H/L` move the active window and
-  create the next workspace on demand. The Caelestia bar workspace scroll and
-  indicators follow the same ranges and show one extra empty workspace after
-  each monitor's last used one. If a workspace at the range maximum is filled
-  while lower slots are free, the top workspaces shift down so the maximum
-  stays available as the trailing empty workspace. When only one monitor is
-  connected, both ranges combine into `1-10`; the bar pages through them 5 at
-  a time, swapping to `6-10` when the active workspace enters `6`.
-- **Overview:** `Alt+G` toggles **Hyprspace**, configured to show one trailing
-  empty workspace per monitor within its fixed range (capped at 5/10, no
-  in-between placeholders), matching the Caelestia bars.
+  are shown as static slots, never past `10`. `Alt+Ctrl+H/L` step to the
+  adjacent workspace slot on the current monitor, including empty slots, and
+  stop at the range boundary. `Alt+Shift+Ctrl+H/L` (and edge `Alt+Shift+H/L`)
+  move the active window to the adjacent workspace slot; bar workspace scroll
+  uses the same behavior. When only one monitor is connected, both ranges
+  combine into `1-10`; the bar pages through them 5 at a time, swapping to
+  `6-10` when the active workspace enters `6`.
+- **Overview:** `Alt+G` toggles **Hyprspace**, showing the full static
+  workspace strip for each monitor's range (`1-5` / `6-10`, or combined `1-10`
+  on a single monitor) so empty gaps remain visible.
 - **Launcher/shell:** `Super+Space` Caelestia launcher, `Super+Comma` Nexus,
   `Super+X` session, `Super+L` lock, `Super+Shift+C` theme toggle,
   `Super+Alt+Ctrl+W` wallpaper picker.

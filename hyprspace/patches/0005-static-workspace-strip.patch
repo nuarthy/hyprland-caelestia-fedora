@@ -1,0 +1,95 @@
+--- a/src/Render.cpp
++++ b/src/Render.cpp
+@@ -248,83 +248,15 @@
+     if (config.showSpecialWorkspace->value())
+         workspaces.push_back({.special = true});
+ 
+-    // find the lowest and highest numbered id to determine which empty workspaces to insert
+-    int lowestID = INT_MAX;
+-    int highestID = 1;
+-    for (auto& ws : State::workspaceState()->workspaces()) {
+-        if (!ws || !ws->m_monitor || ws->m_monitor->m_id != ownerID)
+-            continue;
+-        const auto id = ws->numberedID();
+-        if (!id || *id < 1)
+-            continue;
+-        workspaces.push_back({.special = false, .numbered = *id});
+-        if (highestID < static_cast<int>(*id)) highestID = static_cast<int>(*id);
+-        if (lowestID > static_cast<int>(*id)) lowestID = static_cast<int>(*id);
+-    }
+-
+-    // include empty workspaces that are between non-empty ones
+-    if (config.showEmptyWorkspace->value()) {
+-        int wsIDStart = 1;
+-        int wsIDEnd = highestID;
+-
+-        // hyprsplit/split-monitor-workspaces compatibility
+-        if (numWorkspaces > 0) {
+-            wsIDStart = std::min<int>(numWorkspaces * ownerID + 1, lowestID);
+-            wsIDEnd = std::max<int>(numWorkspaces * ownerID + 1, highestID); // always show the initial workspace for current monitor
+-        }
+-
+-        for (int i = wsIDStart; i <= wsIDEnd; i++) {
+-            if (findNumberedWorkspace(static_cast<Workspace::WorkspaceIDContainer>(i)) == nullptr)
+-                workspaces.push_back({.special = false, .numbered = static_cast<Workspace::WorkspaceIDContainer>(i)});
+-        }
+-    }
+-
+-    // add one trailing empty workspace within this monitor's fixed range,
+-    // matching the Caelestia bar (main 1-5 + secondary 6-10, or 1-10 when
+-    // only one monitor is connected).
+-    if (config.showNewWorkspace->value()) {
+-        const auto monitorCount = State::monitorState()->monitors().size();
+-        const bool singleMonitor = monitorCount <= 1;
+-        const bool isMainMonitor = singleMonitor || owner->m_position.x == 0;
+-        const int rangeStart = singleMonitor || isMainMonitor ? 1 : 6;
+-        const int rangeEnd = singleMonitor ? 10 : isMainMonitor ? 5 : 10;
+-
+-        int maxID = 0;
+-        bool maxUsed = false;
+-        bool anyUsed = false;
+-        for (auto& ws : State::workspaceState()->workspaces()) {
+-            if (!ws || !ws->m_monitor || ws->m_monitor->m_id != ownerID)
+-                continue;
+-            const auto id = ws->numberedID();
+-            if (!id)
+-                continue;
+-            const int wsID = static_cast<int>(*id);
+-            if (wsID < rangeStart || wsID > rangeEnd)
+-                continue;
+-            const bool used = ws->getWindowCount() > 0;
+-            anyUsed = anyUsed || used;
+-            if (wsID > maxID) {
+-                maxID = wsID;
+-                maxUsed = used;
+-            }
+-        }
+-
+-        int activeID = 0;
+-        if (owner->m_activeWorkspace) {
+-            if (const auto activeWsID = owner->m_activeWorkspace->numberedID())
+-                activeID = static_cast<int>(*activeWsID);
+-        }
+-
+-        // Mirror the bar: only add the trailing workspace if the last one is
+-        // in use (or none are used yet), and never past rangeEnd.
+-        if (maxID > 0 && (maxUsed || !anyUsed)) {
+-            int nextID = std::max(activeID, maxID) + 1;
+-            while (nextID <= rangeEnd && findNumberedWorkspace(static_cast<Workspace::WorkspaceIDContainer>(nextID)) != nullptr)
+-                nextID++;
+-            if (nextID <= rangeEnd)
+-                workspaces.push_back({.special = false, .numbered = static_cast<Workspace::WorkspaceIDContainer>(nextID)});
+-        }
+-    }
++    // Static workspace strip for this monitor's range: main 1-5,
++    // secondary 6-10, or combined 1-10 when only one monitor is connected.
++    const auto monitorCount = State::monitorState()->monitors().size();
++    const bool singleMonitor = monitorCount <= 1;
++    const bool isMainMonitor = singleMonitor || owner->m_position.x == 0;
++    const int rangeStart = singleMonitor || isMainMonitor ? 1 : 6;
++    const int rangeEnd = singleMonitor ? 10 : isMainMonitor ? 5 : 10;
++    for (int i = rangeStart; i <= rangeEnd; i++)
++        workspaces.push_back({.special = false, .numbered = static_cast<Workspace::WorkspaceIDContainer>(i)});
+ 
+     std::sort(workspaces.begin(), workspaces.end(), [](const SOverviewWorkspace& a, const SOverviewWorkspace& b) {
+         if (a.special != b.special)
