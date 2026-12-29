@@ -51,6 +51,14 @@
         }
     },
     "general": {
+        "apps": {
+            "explorer": [
+                "luciole"
+            ],
+            "playback": [
+                "showtime"
+            ]
+        },
         "idle": {
             "inhibitWhenAudio": false,
             "inhibitWhenCharging": false,

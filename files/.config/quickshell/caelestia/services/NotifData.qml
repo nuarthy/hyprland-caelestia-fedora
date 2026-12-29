@@ -281,8 +281,12 @@ QtObject {
             return;
         }
 
-        if (!defaultAction && actions.length === 1 && typeof actions[0]?.invoke === "function")
-            actions[0].invoke();
+        if (!defaultAction) {
+            const preferred = ["watch", "open", "show", "activate"];
+            const fallback = actions.find(a => preferred.includes(String(a?.identifier ?? "").toLowerCase())) ?? (actions.length === 1 ? actions[0] : null);
+            if (fallback && typeof fallback.invoke === "function")
+                fallback.invoke();
+        }
     }
 
     function close(): void {
