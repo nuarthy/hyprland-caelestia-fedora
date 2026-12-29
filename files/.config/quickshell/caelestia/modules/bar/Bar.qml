@@ -89,28 +89,8 @@ ColumnLayout {
                 const isMain = singleMonitor || (mon?.x ?? 0) === 0;
                 const rangeStart = singleMonitor || isMain ? 1 : 6;
                 const rangeEnd = singleMonitor ? 10 : isMain ? 5 : 10;
-                const allWs = Hypr.workspaces.values.filter(w => !w.name.startsWith("special:") && w.id > 0);
-                const occupied = new Set(allWs.map(w => w.id));
-                const workspaces = allWs.filter(w => w.id >= rangeStart && w.id <= rangeEnd && (!mon || w.monitor === mon));
-                const ids = workspaces.map(w => w.id).sort((a, b) => a - b);
-                const used = workspaces.filter(w => (w.lastIpcObject?.windows ?? 0) > 0).map(w => w.id);
-                const maxUsed = used.length > 0 ? Math.max(...used) : 0;
-                const cur = mon?.activeWorkspace?.id ?? 1;
-                let target = cur;
-                if (angleDelta.y > 0) {
-                    target = ids.filter(id => id < cur).pop() ?? Math.min(cur, ids[0] ?? cur);
-                } else {
-                    const nextExisting = ids.find(id => id > cur);
-                    if (nextExisting !== undefined)
-                        target = nextExisting;
-                    else if (maxUsed > 0 && cur === maxUsed && maxUsed < rangeEnd) {
-                        let nextId = maxUsed + 1;
-                        while (occupied.has(nextId) && nextId <= rangeEnd)
-                            nextId++;
-                        if (nextId <= rangeEnd)
-                            target = nextId;
-                    }
-                }
+                const cur = mon?.activeWorkspace?.id ?? rangeStart;
+                const target = Math.max(rangeStart, Math.min(rangeEnd, cur + (angleDelta.y > 0 ? -1 : 1)));
                 if (target !== cur)
                     Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ workspace = ${target} })` : `workspace ${target}`);
             }

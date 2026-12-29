@@ -243,65 +243,28 @@ hl.bind("ALT + K", hl.dsp.focus({ direction = "up" }), repeating)
 hl.bind("ALT + SHIFT + J", hl.dsp.window.move({ direction = "down" }), repeating)
 hl.bind("ALT + SHIFT + K", hl.dsp.window.move({ direction = "up" }), repeating)
 
--- Workspaces: cycle existing workspaces within this monitor's range, plus ONE
--- empty workspace after the last used one (never beyond the range maximum).
+-- Workspaces: step to the adjacent numbered slot within this monitor's
+-- range, including empty slots (default Hyprland behavior).
 function cycle_workspace_target(direction)
     local active = hl.get_active_workspace()
     if not active then
         return nil
     end
-
     local current = active.id or 1
     local min_id, max_id = monitor_workspace_range(active.monitor)
     if not min_id then
-        return current
+        return nil
     end
-
-    local ids = {}
-    local max_used = nil
-    for _, ws in ipairs(hl.get_workspaces()) do
-        if not ws.special and ws.id and ws.id >= min_id and ws.id <= max_id then
-            if not active.monitor or not ws.monitor or ws.monitor == active.monitor then
-                ids[#ids + 1] = ws.id
-                if (ws.windows or 0) > 0 and (not max_used or ws.id > max_used) then
-                    max_used = ws.id
-                end
-            end
-        end
+    local target = current + (direction > 0 and 1 or -1)
+    if target < min_id or target > max_id then
+        return nil
     end
-    table.sort(ids)
-    if #ids == 0 then
-        return current
-    end
-
-    if direction > 0 then
-        for _, id in ipairs(ids) do
-            if id > current then
-                return id
-            end
-        end
-        if max_used and current == max_used and max_used < max_id then
-            return max_used + 1
-        end
-        return current
-    else
-        for i = #ids, 1, -1 do
-            if ids[i] < current then
-                return ids[i]
-            end
-        end
-        return math.max(current, min_id)
-    end
+    return target
 end
 
 function cycle_workspace(direction)
-    local active = hl.get_active_workspace()
-    if not active then
-        return
-    end
-    local current = active.id or 1
     local target = cycle_workspace_target(direction)
-    if target and target ~= current then
+    if target then
         hl.dispatch(hl.dsp.focus({ workspace = target }))
     end
 end
