@@ -56,6 +56,11 @@ for rel in \
     .config/caelestia \
     .config/quickshell/caelestia \
     .config/qtengine \
+    .config/gtk-3.0 \
+    .config/gtk-4.0 \
+    .config/qt5ct \
+    .config/qt6ct \
+    .config/kdeglobals \
     .config/xdg-desktop-portal/hyprland-portals.conf \
     .config/systemd/user/caelestia-app-theme-sync.path \
     .config/systemd/user/caelestia-app-theme-sync.service \
@@ -90,6 +95,13 @@ cp -a "$files/.config/quickshell/caelestia/." "$HOME/.config/quickshell/caelesti
 mkdir -p "$HOME/.config/qtengine"
 cp -a "$files/.config/qtengine/." "$HOME/.config/qtengine/"
 
+mkdir -p "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0" "$HOME/.config/qt5ct" "$HOME/.config/qt6ct"
+cp -a "$files/.config/gtk-3.0/." "$HOME/.config/gtk-3.0/"
+cp -a "$files/.config/gtk-4.0/." "$HOME/.config/gtk-4.0/"
+cp -a "$files/.config/qt5ct/." "$HOME/.config/qt5ct/"
+cp -a "$files/.config/qt6ct/." "$HOME/.config/qt6ct/"
+cp -a "$files/.config/kdeglobals" "$HOME/.config/kdeglobals"
+
 mkdir -p "$HOME/.config/xdg-desktop-portal"
 cp -a "$files/.config/xdg-desktop-portal/hyprland-portals.conf" "$HOME/.config/xdg-desktop-portal/hyprland-portals.conf"
 
@@ -110,6 +122,7 @@ chmod +x "$HOME/Scripts/"*.sh "$HOME/.config/caelestia/hypr-gestures.sh" 2>/dev/
 echo "==> Enabling user services (scheme reload + app theme sync + BlueZ pairing agent)"
 systemctl --user daemon-reload 2>/dev/null || true
 systemctl --user enable --now bluez-agent.service caelestia-scheme-reload.path caelestia-app-theme-sync.path 2>/dev/null || true
+systemctl --user start caelestia-app-theme-sync.service 2>/dev/null || true
 
 echo "==> Initialising Caelestia dynamic colour scheme"
 if command -v caelestia >/dev/null 2>&1; then

@@ -17,6 +17,7 @@ fi
 # Host GTK / Electron / portal settings
 gsettings set org.gnome.desktop.interface color-scheme "$color_scheme"
 gsettings set org.gnome.desktop.interface gtk-theme "$gtk_theme"
+gsettings set org.gnome.desktop.interface icon-theme "Colloid"
 
 # Flatpak Discord Canary cannot see host dconf (Flatpak runs GSettings with the
 # keyfile backend), so mirror the same values into its sandboxed keyfile.
@@ -27,5 +28,6 @@ if [ -d "$HOME/.var/app/com.discordapp.DiscordCanary" ]; then
 [org/gnome/desktop/interface]
 color-scheme='$color_scheme'
 gtk-theme='$gtk_theme'
+icon-theme='Colloid'
 EOF
 fi
