@@ -547,6 +547,10 @@ hl.bind("CTRL + XF86AudioRaiseVolume", hl.dsp.exec_cmd("playerctl position 3+"),
 hl.bind("XF86MonBrightnessUp", hl.dsp.global("caelestia:brightnessUp"), locked)
 hl.bind("XF86MonBrightnessDown", hl.dsp.global("caelestia:brightnessDown"), locked)
 
+-- Power button: suspend (logind's default poweroff is blocked by
+-- caelestia-powerkey-inhibit.service).
+hl.bind("XF86PowerOff", hl.dsp.exec_cmd("systemctl suspend"), locked)
+
 hl.bind("XF86AudioPlay", hl.dsp.global("caelestia:mediaToggle"), locked)
 hl.bind("XF86AudioPause", hl.dsp.global("caelestia:mediaToggle"), locked)
 hl.bind("XF86AudioNext", hl.dsp.global("caelestia:mediaNext"), locked)

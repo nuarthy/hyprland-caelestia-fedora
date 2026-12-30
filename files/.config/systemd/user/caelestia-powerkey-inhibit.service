@@ -1,0 +1,11 @@
+[Unit]
+Description=Block logind power key handling (Hyprland handles suspend)
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/systemd-inhibit --what=handle-power-key --mode=block --who=Caelestia --why=Power-key-handled-by-Hyprland /usr/bin/sleep infinity
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

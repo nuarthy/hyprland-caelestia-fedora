@@ -66,6 +66,7 @@ for rel in \
     .config/systemd/user/caelestia-app-theme-sync.service \
     .config/systemd/user/caelestia-scheme-reload.path \
     .config/systemd/user/caelestia-scheme-reload.service \
+    .config/systemd/user/caelestia-powerkey-inhibit.service \
     .config/systemd/user/bluez-agent.service \
     .local/bin/caelestia \
     .local/bin/bluez-agent \
@@ -110,6 +111,7 @@ cp -a "$files/.config/systemd/user/caelestia-app-theme-sync.path" \
       "$files/.config/systemd/user/caelestia-app-theme-sync.service" \
       "$files/.config/systemd/user/caelestia-scheme-reload.path" \
       "$files/.config/systemd/user/caelestia-scheme-reload.service" \
+      "$files/.config/systemd/user/caelestia-powerkey-inhibit.service" \
       "$files/.config/systemd/user/bluez-agent.service" \
       "$HOME/.config/systemd/user/"
 
@@ -121,7 +123,7 @@ chmod +x "$HOME/Scripts/"*.sh "$HOME/.config/caelestia/hypr-gestures.sh" 2>/dev/
 
 echo "==> Enabling user services (scheme reload + app theme sync + BlueZ pairing agent)"
 systemctl --user daemon-reload 2>/dev/null || true
-systemctl --user enable --now bluez-agent.service caelestia-scheme-reload.path caelestia-app-theme-sync.path 2>/dev/null || true
+systemctl --user enable --now bluez-agent.service caelestia-powerkey-inhibit.service caelestia-scheme-reload.path caelestia-app-theme-sync.path 2>/dev/null || true
 systemctl --user start caelestia-app-theme-sync.service 2>/dev/null || true
 
 echo "==> Initialising Caelestia dynamic colour scheme"
